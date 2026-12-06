@@ -4,6 +4,7 @@ Objeto digital de aprendizagem da Licenciatura em Computação e Robótica (UFRG
 
 - ODA: [index.html](index.html). Abra direto no navegador; não precisa de instalação.
 - Texto para a tarefa: [explicativo-oda.md](explicativo-oda.md)
+- Relatório ABNT: [relatorio-oda.docx](relatorio-oda.docx) ([PDF](relatorio-oda.pdf))
 - Análise do enunciado e da proposta: [ANALISE-ODA.md](ANALISE-ODA.md)
 - Handover: [HANDOVER.md](HANDOVER.md)
 
