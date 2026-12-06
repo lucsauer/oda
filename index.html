@@ -1,0 +1,2280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acessibilidade desde o início · ODA</title>
+  <meta name="description" content="Objeto digital de aprendizagem: veja, lado a lado, como a interface costuma ser feita e como deve ser feita para cada tipo de deficiência.">
+  <script>
+    (function () {
+      var h = document.documentElement;
+      h.className += " js";
+      try {
+        var s = JSON.parse(localStorage.getItem("oda-a11y") || "{}");
+        if (s.fonte) h.style.setProperty("--escala", s.fonte / 100);
+        if (s.contraste) h.setAttribute("data-contraste", "alto");
+        if (s.dislexia) h.setAttribute("data-dislexia", "sim");
+        if (s.movimento) h.setAttribute("data-movimento", "reduzido");
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --escala: 1;
+      --fundo: #f4f2ec;
+      --superficie: #ffffff;
+      --texto: #1b1f24;
+      --suave: #4a5260;
+      --linha: #d6d2c6;
+      --marca: #0b5cad;
+      --marca-fundo: #e7f0fa;
+      --comum: #a1260d;
+      --comum-fundo: #fbeee9;
+      --ok: #0f6b3a;
+      --ok-fundo: #e6f4ec;
+      --pino: #6b4200;
+      --pino-fundo: #ffe39a;
+      --raio: 14px;
+    }
+    html[data-contraste="alto"] {
+      --fundo: #000; --superficie: #000; --texto: #fff; --suave: #fff; --linha: #fff;
+      --marca: #ffe14a; --marca-fundo: #1c1c1c; --comum: #ffab97; --comum-fundo: #000;
+      --ok: #8dffbd; --ok-fundo: #000; --pino: #000; --pino-fundo: #ffe14a;
+    }
+    @media (prefers-contrast: more) {
+      :root { --suave: #2b3038; --linha: #6b6b6b; }
+    }
+    * { box-sizing: border-box; }
+    html { font-size: calc(100% * var(--escala)); -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.55;
+      color: var(--texto);
+      background: var(--fundo);
+    }
+    html[data-dislexia="sim"] body {
+      font-family: Verdana, "Comic Sans MS", Tahoma, sans-serif;
+      letter-spacing: 0.04em;
+      word-spacing: 0.14em;
+      line-height: 1.85;
+    }
+    html[data-dislexia="sim"] p, html[data-dislexia="sim"] li, html[data-dislexia="sim"] dd { max-width: 60ch; text-align: left; }
+    h1, h2, h3, h4 { line-height: 1.2; margin: 0 0 0.5rem; }
+    h2 { font-size: 1.55rem; }
+    h3 { font-size: 1.12rem; }
+    p { margin: 0 0 0.75rem; }
+    a { color: var(--marca); text-underline-offset: 0.18em; }
+    a:hover { text-decoration-thickness: 2px; }
+    code, pre { font-family: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace; }
+    pre {
+      white-space: pre-wrap; word-break: break-word; font-size: 0.85rem; line-height: 1.5;
+      background: var(--marca-fundo); color: var(--texto); padding: 0.7rem 0.8rem; border-radius: 8px; margin: 0.5rem 0 0;
+      border: 1px solid var(--linha);
+    }
+    :focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; box-shadow: 0 0 0 6px #ffd54a; }
+    html[data-contraste="alto"] :focus-visible { outline-color: #ffe14a; box-shadow: 0 0 0 6px #fff; }
+    [tabindex="-1"]:focus { outline: none; box-shadow: none; }
+    .somente-leitor {
+      position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    }
+
+    /* Controles da interface do ODA */
+    .bt {
+      font: inherit; font-weight: 650; min-height: 44px; padding: 0.45rem 0.9rem; border-radius: 10px;
+      border: 2px solid var(--marca); background: var(--superficie); color: var(--marca); cursor: pointer;
+      display: inline-flex; align-items: center; gap: 0.4rem; text-decoration: none; line-height: 1.2;
+    }
+    .bt:hover { background: var(--marca-fundo); }
+    .bt[aria-pressed="true"], .bt.primario { background: var(--marca); color: var(--superficie); }
+    .bt[disabled] { opacity: 0.55; cursor: not-allowed; }
+    .ferramentas { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.4rem 0 0.6rem; }
+
+    /* Estrutura */
+    .pular {
+      position: absolute; left: 0.75rem; top: -4rem; z-index: 50; background: var(--marca); color: var(--superficie);
+      padding: 0.6rem 1rem; border-radius: 0 0 10px 10px; font-weight: 700;
+    }
+    .pular:focus { top: 0; }
+    .app { min-height: 100vh; display: flex; flex-direction: column; }
+    .topo { background: var(--superficie); border-bottom: 1px solid var(--linha); }
+    .topo-linha {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; padding: 0.65rem 1.1rem;
+    }
+    .marca-titulo { margin-right: auto; }
+    .kicker { margin: 0; font-size: 0.8rem; color: var(--suave); font-weight: 600; }
+    .marca-titulo h1 { font-size: 1.3rem; margin: 0; }
+    .principal ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; }
+    .principal a {
+      display: inline-flex; align-items: center; min-height: 44px; padding: 0.35rem 0.85rem; border-radius: 999px;
+      text-decoration: none; font-weight: 650; color: var(--texto); border: 2px solid transparent;
+    }
+    .principal a:hover { border-color: var(--linha); }
+    .principal a[aria-current="page"] { background: var(--marca); color: var(--superficie); }
+    .atalhos { margin: 0; padding: 0 1.1rem 0.55rem; font-size: 0.8rem; color: var(--suave); }
+    .atalhos kbd { font-family: inherit; font-weight: 700; border: 1px solid var(--linha); border-radius: 4px; padding: 0 0.25rem; }
+    #painel-pref { border-top: 1px solid var(--linha); background: var(--marca-fundo); padding: 0.8rem 1.1rem; }
+    #painel-pref h2 { font-size: 1.05rem; }
+    #painel-pref p { font-size: 0.9rem; max-width: 70ch; }
+    #conteudo { flex: 1; min-height: 0; }
+    .vista { padding: 1rem 1.1rem 2.5rem; }
+    .vista > h2, .vista-cabeca h2 { margin-top: 0.25rem; }
+
+    /* Palco */
+    .palco-layout { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+    .trilho {
+      background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.75rem;
+    }
+    .trilho h2 { font-size: 0.95rem; margin: 0 0 0.4rem; color: var(--suave); }
+    .lista-perfis { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .lista-perfis a {
+      display: flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0.35rem 0.6rem; border-radius: 10px;
+      text-decoration: none; color: var(--texto); border: 2px solid var(--linha); font-weight: 650; font-size: 0.92rem;
+    }
+    .lista-perfis a:hover { border-color: var(--marca); }
+    .lista-perfis a[aria-current="page"] { background: var(--marca); color: var(--superficie); border-color: var(--marca); }
+    .lista-perfis svg { width: 1.3rem; height: 1.3rem; flex: none; }
+    .visto { font-size: 0.75rem; font-weight: 700; margin-left: auto; }
+    .progresso-perfis { font-size: 0.85rem; color: var(--suave); margin: 0.6rem 0 0; }
+
+    .perfil { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-content: start; }
+    .palco {
+      background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio);
+      padding: 1rem 1.1rem 1.1rem; container-type: inline-size; container-name: palco; min-width: 0;
+    }
+    .palco-cabeca .rotulo-perfil { margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--marca); }
+    .palco-cabeca h2 { margin: 0.1rem 0 0.35rem; }
+    .quem { color: var(--suave); max-width: 75ch; }
+    .alternar { display: flex; gap: 0.4rem; margin: 0.25rem 0 0.75rem; }
+    .alternar .bt { flex: 1; justify-content: center; }
+    .versoes { display: grid; gap: 0.9rem; grid-template-columns: minmax(0, 1fr); }
+    @container palco (min-width: 40rem) {
+      .versoes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .alternar { display: none; }
+    }
+    @container palco (max-width: 39.99rem) {
+      .palco[data-mostrar="comum"] .versao-ok, .palco[data-mostrar="ok"] .versao-comum { display: none; }
+    }
+    .versao { min-width: 0; margin: 0; }
+    .selo {
+      display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 750; font-size: 0.92rem;
+      padding: 0.25rem 0.65rem; border-radius: 8px; margin: 0 0 0.45rem;
+    }
+    .versao-comum .selo { color: var(--comum); background: var(--comum-fundo); border: 2px dashed var(--comum); }
+    .versao-ok .selo { color: var(--ok); background: var(--ok-fundo); border: 2px solid var(--ok); }
+    .moldura { border-radius: 12px; overflow: hidden; background: #fff; position: relative; }
+    .versao-comum .moldura { border: 3px dashed var(--comum); }
+    .versao-ok .moldura { border: 3px solid var(--ok); }
+    .barra-nav {
+      display: flex; align-items: center; gap: 0.3rem; padding: 0.35rem 0.6rem; background: #eceae4; color: #3b3f45;
+      font-size: 0.75rem; border-bottom: 1px solid #d0ccc0;
+    }
+    .barra-nav span.ponto { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #b9b4a6; display: inline-block; }
+    .barra-nav .url { margin-left: 0.4rem; background: #fff; border-radius: 6px; padding: 0.05rem 0.5rem; flex: 1; }
+    .palco.apagada .moldura::after {
+      content: "Tela apagada"; position: absolute; inset: 0; background: #000; color: #fff; display: flex;
+      align-items: center; justify-content: center; font-weight: 700; z-index: 5;
+    }
+    .experimentar {
+      margin: 0.5rem 0 0.9rem; padding: 0.3rem 0.8rem 0.4rem; border: 2px solid var(--marca); border-radius: 12px;
+      background: var(--marca-fundo);
+    }
+    .experimentar h3 { margin: 0.15rem 0 0.25rem; font-size: 1.08rem; }
+    .experimentar h3::before { content: "▶ "; color: var(--marca); }
+    .experimentar .exp-titulo::before { content: none; }
+    .experimentar p { max-width: 80ch; margin-bottom: 0.4rem; }
+    .experimentar .ferramentas { margin: 0.2rem 0 0.3rem; gap: 0.4rem; }
+    .experimentar .bt { min-height: 40px; padding: 0.3rem 0.75rem; }
+    .experimentar .exp-titulo button { min-height: 40px; padding: 0.1rem 0; }
+    .exp-dica { font-size: 0.92rem; line-height: 1.45; }
+    .exp-mais { font-size: 0.92rem; }
+    .exp-mais summary { cursor: pointer; font-weight: 650; color: var(--marca); min-height: 32px; display: list-item; }
+    .exp-mais p { margin-top: 0.3rem; }
+    @media (min-width: 40rem) and (min-height: 40rem) {
+      html.js .experimentar { position: sticky; top: 0; z-index: 6; box-shadow: 0 6px 12px -6px rgba(0, 0, 0, 0.35); }
+      html.js .experimentar .exp-mais[open] p { max-height: 9rem; overflow: auto; }
+    }
+    .transcricao { margin-top: 0.6rem; }
+    html.js .palco:not(.apagada) .transcricao { display: none; }
+    .saida-voz { margin: 0 0 0.45rem; padding: 0.35rem 0.6rem; border-radius: 8px; font-size: 0.92rem; font-weight: 650; background: var(--superficie); border: 2px solid var(--linha); }
+    .estado { font-weight: 650; }
+    .duas { display: grid; gap: 0.8rem; grid-template-columns: minmax(0, 1fr); }
+    @container palco (min-width: 40rem) { .duas { grid-template-columns: 1fr 1fr; } }
+    .caixa { border: 1px solid var(--linha); border-radius: 10px; padding: 0.7rem 0.8rem; background: var(--superficie); }
+    .caixa h4 { font-size: 0.95rem; }
+    .caixa ol { margin: 0.3rem 0 0.5rem; padding-left: 1.3rem; font-size: 0.92rem; }
+    .caixa-comum { border-left: 5px dashed var(--comum); }
+    .caixa-ok { border-left: 5px solid var(--ok); }
+
+    /* Pinos e anotações */
+    .pino {
+      display: inline-flex; align-items: center; justify-content: center; width: 1.45rem; height: 1.45rem; flex: none;
+      border-radius: 50%; background: #ffe39a; color: #6b4200; border: 2px solid #6b4200; font: 800 0.75rem/1 system-ui, sans-serif;
+      margin-right: 0.35rem; vertical-align: middle; letter-spacing: 0;
+    }
+    .palco[data-nota="1"] .pino[data-n="1"], .palco[data-nota="2"] .pino[data-n="2"], .palco[data-nota="3"] .pino[data-n="3"],
+    .palco[data-nota="4"] .pino[data-n="4"], .palco[data-nota="5"] .pino[data-n="5"] { background: #6b4200; color: #fff; transform: scale(1.18); }
+    .palco[data-nota="1"] [data-alvo="1"], .palco[data-nota="2"] [data-alvo="2"], .palco[data-nota="3"] [data-alvo="3"],
+    .palco[data-nota="4"] [data-alvo="4"], .palco[data-nota="5"] [data-alvo="5"] {
+      outline: 3px dashed #6b4200; outline-offset: 3px; border-radius: 4px; background-color: #fff8e1;
+    }
+    .notas {
+      background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.9rem; min-width: 0;
+    }
+    .notas > p { font-size: 0.9rem; color: var(--suave); }
+    .lista-notas { list-style: none; margin: 0; padding: 0; }
+    .nota { border: 1px solid var(--linha); border-radius: 10px; margin: 0 0 0.55rem; background: var(--superficie); }
+    .nota-botao {
+      width: 100%; display: flex; align-items: center; gap: 0.5rem; text-align: left; min-height: 44px; padding: 0.55rem 0.7rem;
+      border: 0; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; border-radius: 10px;
+    }
+    .nota-botao:hover { background: var(--marca-fundo); }
+    .nota-botao .seta { margin-left: auto; font-size: 0.8rem; color: var(--suave); }
+    .nota-botao[aria-expanded="true"] { background: var(--marca-fundo); }
+    .nota-corpo { padding: 0.2rem 0.85rem 0.8rem; }
+    .nota-corpo dl { margin: 0; }
+    .nota-corpo dt { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--suave); }
+    .nota-corpo dd { margin: 0 0 0.5rem; font-size: 0.93rem; }
+    .nota-corpo dt.t-comum { color: var(--comum); }
+    .nota-corpo dt.t-ok { color: var(--ok); }
+    .nota-corpo details summary { cursor: pointer; font-weight: 650; font-size: 0.9rem; color: var(--marca); min-height: 32px; }
+
+    @media (min-width: 64rem) {
+      .palco-layout { grid-template-columns: 14rem minmax(0, 1fr); }
+      .lista-perfis { flex-direction: column; flex-wrap: nowrap; }
+    }
+    @media (min-width: 86rem) {
+      .perfil { grid-template-columns: minmax(0, 1fr) 21rem; }
+    }
+    @media (min-width: 64rem) and (min-height: 40rem) {
+      html.js .app { height: 100vh; height: 100dvh; min-height: 0; }
+      html.js #conteudo { overflow: hidden; }
+      html.js .vista.ativa { height: 100%; overflow: auto; }
+      html.js #palco.ativa { overflow: hidden; padding-bottom: 1rem; }
+      html.js .palco-layout { height: 100%; }
+      html.js .trilho { overflow: auto; }
+      html.js .perfis { height: 100%; min-height: 0; }
+      html.js .perfil.ativa { flex: 1; min-height: 0; overflow: auto; }
+    }
+    @media (min-width: 86rem) and (min-height: 40rem) {
+      html.js .perfil.ativa { overflow: hidden; }
+      html.js .perfil.ativa > .palco, html.js .perfil.ativa > .notas { overflow: auto; min-height: 0; }
+    }
+    html.js .vista, html.js .perfil { display: none; }
+    html.js .vista.ativa { display: block; }
+    html.js .perfil.ativa { display: grid; }
+
+    /* Barra de visualização, recolher e expandir */
+    .perfis { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+    .visualizacao { display: none; }
+    html.js .visualizacao {
+      display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; background: var(--superficie);
+      border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.4rem 0.6rem; flex: none;
+    }
+    .visualizacao .rotulo { font-size: 0.85rem; font-weight: 700; color: var(--suave); margin-right: 0.2rem; }
+    .visualizacao .bt { min-height: 40px; padding: 0.3rem 0.7rem; font-size: 0.9rem; }
+    html.js .trilho-recolhido .lista-perfis { display: none; }
+    html.js .trilho-recolhido .progresso-perfis { display: none; }
+    @media (min-width: 64rem) {
+      html.js .palco-layout.trilho-recolhido { grid-template-columns: 4.5rem minmax(0, 1fr); }
+      html.js .trilho-recolhido .lista-perfis { display: flex; }
+      html.js .trilho-recolhido .lista-perfis a { justify-content: center; padding: 0.35rem; }
+      html.js .trilho-recolhido .lista-perfis a > span,
+      html.js .trilho-recolhido .trilho > h2 {
+        position: absolute !important; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0;
+      }
+      html.js .trilho-recolhido .lista-perfis svg { width: 1.6rem; height: 1.6rem; }
+    }
+    html.js .notas-ocultas .notas { display: none; }
+    html.js .notas-ocultas .perfil { grid-template-columns: minmax(0, 1fr); }
+    .exp-titulo { margin: 0; }
+    .exp-titulo button {
+      font: inherit; font-weight: 750; color: inherit; background: none; border: 0; padding: 0.3rem 0; min-height: 44px;
+      display: flex; align-items: center; gap: 0.5rem; cursor: pointer; text-align: left; width: 100%;
+    }
+    .exp-titulo button::after { content: "▾ recolher"; font-size: 0.78rem; font-weight: 700; color: var(--marca); margin-left: auto; white-space: nowrap; }
+    .exp-titulo button[aria-expanded="false"]::after { content: "▸ expandir"; }
+    .notas-acoes { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.6rem; }
+    .notas-acoes .bt { min-height: 40px; padding: 0.3rem 0.7rem; font-size: 0.88rem; }
+
+    /* Barras de rolagem sempre visíveis nas áreas que rolam por dentro */
+    .trilho, .palco, .notas, .perfil, .vista, .mini .chat { scrollbar-gutter: stable; }
+    .trilho::-webkit-scrollbar, .palco::-webkit-scrollbar, .notas::-webkit-scrollbar, .perfil::-webkit-scrollbar,
+    .vista::-webkit-scrollbar, .mini .chat::-webkit-scrollbar { width: 14px; height: 14px; }
+    .trilho::-webkit-scrollbar-track, .palco::-webkit-scrollbar-track, .notas::-webkit-scrollbar-track, .perfil::-webkit-scrollbar-track,
+    .vista::-webkit-scrollbar-track, .mini .chat::-webkit-scrollbar-track { background: #e4e1d8; border-radius: 8px; }
+    .trilho::-webkit-scrollbar-thumb, .palco::-webkit-scrollbar-thumb, .notas::-webkit-scrollbar-thumb, .perfil::-webkit-scrollbar-thumb,
+    .vista::-webkit-scrollbar-thumb, .mini .chat::-webkit-scrollbar-thumb { background: #6b717a; border-radius: 8px; border: 3px solid #e4e1d8; min-height: 40px; }
+    .trilho::-webkit-scrollbar-thumb:hover, .palco::-webkit-scrollbar-thumb:hover, .notas::-webkit-scrollbar-thumb:hover, .perfil::-webkit-scrollbar-thumb:hover,
+    .vista::-webkit-scrollbar-thumb:hover { background: #3f444b; }
+    html[data-contraste="alto"] ::-webkit-scrollbar-track { background: #333 !important; }
+    html[data-contraste="alto"] ::-webkit-scrollbar-thumb { background: #ffe14a !important; border-color: #333 !important; }
+    @supports (-moz-appearance: none) {
+      .trilho, .palco, .notas, .perfil, .vista, .mini .chat { scrollbar-color: #6b717a #e4e1d8; scrollbar-width: auto; }
+      html[data-contraste="alto"] * { scrollbar-color: #ffe14a #333; }
+    }
+    html:not(.js) .alternar { display: none; }
+
+    /* Mini-páginas (o conteúdo de exemplo dentro do palco) */
+    .mini { background: #fff; color: #1b1f24; padding: 0.85rem 0.9rem 1rem; font-family: Arial, "Helvetica Neue", sans-serif; font-size: 0.95rem; line-height: 1.45; letter-spacing: 0; word-spacing: 0; }
+    .mini h3, .mini h4 { color: #10243e; margin: 0 0 0.4rem; }
+    .mini p { margin: 0 0 0.6rem; max-width: none; }
+    .mini a { color: #0b5cad; }
+    .mini button, .mini .falso-botao {
+      font: 600 0.92rem/1.2 Arial, sans-serif; border-radius: 6px; padding: 0.45rem 0.8rem; border: 1px solid #8a8a8a;
+      background: #f2f2f2; color: #111; cursor: pointer; min-height: 0;
+    }
+    .mini .btn-ok { background: #0b5cad; color: #fff; border-color: #0b5cad; min-height: 44px; padding: 0.55rem 1rem; }
+    .mini .btn-ok:hover { background: #084a8c; }
+    .mini .falso-botao { display: inline-block; background: #2e8b57; color: #fff; border: 0; user-select: none; }
+    .mini label { font-weight: 700; display: block; margin: 0.4rem 0 0.2rem; }
+    .mini input[type="text"], .mini input[type="email"], .mini input[type="tel"] {
+      font: inherit; padding: 0.45rem 0.55rem; border: 2px solid #6b6b6b; border-radius: 6px; width: 100%; max-width: 22rem; background: #fff; color: #111;
+    }
+    .mini .linha { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 0 0 0.6rem; }
+    .mini .cabeca-mini { display: flex; align-items: center; gap: 0.55rem; padding-bottom: 0.55rem; margin-bottom: 0.6rem; border-bottom: 1px solid #e3e0d8; }
+    .mini .cabeca-mini img { width: 34px; height: 34px; }
+    .mini .grande { font-size: 1.3rem; font-weight: 700; color: #10243e; margin: 0 0 0.4rem; }
+    .mini img.foto { width: 100%; max-width: 260px; height: auto; display: block; border-radius: 8px; margin: 0 0 0.5rem; }
+    .mini .icone-div { display: inline-flex; width: 30px; height: 30px; align-items: center; justify-content: center; border-radius: 6px; background: #eef1f5; cursor: pointer; }
+    .mini .icone-div svg, .mini .btn-icone svg { width: 18px; height: 18px; }
+    .mini .btn-icone { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; }
+    .mini .aviso-verde { background: #2e8b57; color: #fff; padding: 0.4rem 0.6rem; border-radius: 6px; margin-top: 0.5rem; }
+    .mini .aviso-ok { background: #e6f4ec; color: #0b4d2b; border: 2px solid #0f6b3a; padding: 0.45rem 0.6rem; border-radius: 6px; margin-top: 0.5rem; }
+    .mini .aviso-ok:empty { display: none; }
+    .mini .erro-txt { color: #8f1c06; font-weight: 700; margin: 0.25rem 0 0.4rem; }
+    .mini .dica { color: #4a5260; font-size: 0.85rem; margin: 0.15rem 0 0.2rem; }
+    .mini .cinza { color: #9a9a9a; }
+    .mini .bolinha { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; margin-right: 0.3rem; }
+    .mini .sem-foco:focus, .mini .sem-foco:focus-visible { outline: none; box-shadow: none; }
+    .mini .fixo { width: 330px; white-space: nowrap; overflow: hidden; }
+    .zoom-200 .mini { zoom: 2; }
+    .versao-comum .zoom-alvo { overflow: hidden; }
+    .mini .estado-turma { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 6px; border: 2px solid currentColor; }
+    .mini .lista-turmas { list-style: none; padding: 0; margin: 0 0 0.6rem; }
+    .mini .lista-turmas li { margin: 0 0 0.3rem; }
+    .mini .video-sim { border-radius: 8px; overflow: hidden; background: #10243e; color: #fff; margin: 0 0 0.6rem; max-width: 360px; }
+    .mini .video-tela { position: relative; height: 120px; }
+    .mini .video-tela svg { width: 100%; height: 100%; display: block; }
+    .mini .video-legenda {
+      position: absolute; left: 0.5rem; right: 0.5rem; bottom: 0.45rem; text-align: center; font-size: 0.85rem; font-weight: 700;
+      background: rgba(0, 0, 0, 0.82); color: #fff; padding: 0.2rem 0.4rem; border-radius: 4px;
+    }
+    .mini .video-legenda:empty { display: none; }
+    .mini .video-ctrl { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.5rem; background: #0b1a2e; flex-wrap: wrap; }
+    .mini .video-ctrl button { background: #fff; color: #10243e; border: 0; }
+    .mini .video-ctrl .btn-ok { min-height: 40px; }
+    .mini .video-tempo { font-size: 0.8rem; }
+    .mini .som { font-size: 0.8rem; color: #ffd54a; }
+    .mini details summary { cursor: pointer; font-weight: 700; color: #0b5cad; }
+    .mini .chat { border: 1px solid #d0ccc0; border-radius: 8px; padding: 0.5rem; max-height: 9rem; overflow: auto; background: #f8f7f3; margin: 0 0 0.5rem; font-size: 0.88rem; }
+    .mini .chat p { margin: 0 0 0.35rem; }
+    .mini .chat .eu { text-align: right; color: #10243e; }
+    .mini .prancha { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; margin: 0.4rem 0 0.6rem; }
+    .mini .prancha button { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; min-height: 64px; font-size: 0.82rem; background: #fff; border: 2px solid #0b5cad; color: #10243e; }
+    .mini .prancha .simb { font-size: 1.35rem; line-height: 1; }
+    .mini .rapidas { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.5rem; }
+    .mini .rapidas button { min-height: 40px; border-color: #0b5cad; color: #0b5cad; background: #fff; }
+    .mini .mic-grande { display: inline-flex; align-items: center; gap: 0.4rem; background: #10243e; color: #fff; border: 0; border-radius: 999px; padding: 0.6rem 1rem; }
+    .mini .trilho-arraste { position: relative; height: 34px; background: #e3e0d8; border-radius: 17px; margin: 0.3rem 0 0.2rem; max-width: 260px; touch-action: none; cursor: grab; }
+    .mini .botao-arraste { position: absolute; top: 3px; left: 3px; width: 28px; height: 28px; border-radius: 50%; background: #0b5cad; }
+    .mini .rotulos-arraste { display: flex; justify-content: space-between; max-width: 260px; font-size: 0.75rem; color: #6b6b6b; }
+    .mini .mini-check { width: 12px; height: 12px; margin: 0; }
+    .mini .fechar-mini { font-size: 0.75rem; cursor: pointer; padding: 0 0.15rem; }
+    .mini .faixa { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; background: #fff3cd; border: 1px solid #e0c46c; padding: 0.3rem 0.5rem; border-radius: 6px; margin-bottom: 0.6rem; font-size: 0.85rem; }
+    .mini .radios { border: 0; padding: 0; margin: 0 0 0.6rem; }
+    .mini .radios legend { font-weight: 700; padding: 0; margin-bottom: 0.25rem; }
+    .mini .radios label { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; font-weight: 600; margin: 0; padding: 0 0.5rem; border: 2px solid #c9c5b8; border-radius: 8px; margin-bottom: 0.3rem; cursor: pointer; }
+    .mini .radios input, .mini .check-grande input { width: 22px; height: 22px; }
+    .mini .check-grande { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; font-weight: 600; margin: 0 0 0.6rem; }
+    .mini .relogio { font-weight: 700; color: #8f1c06; font-size: 0.85rem; }
+    .mini .caixa-alta { text-transform: uppercase; text-align: justify; line-height: 1.15; font-size: 0.82rem; }
+    .mini .carrossel { border: 1px solid #d0ccc0; border-radius: 8px; padding: 0.5rem 0.6rem; margin: 0 0 0.6rem; background: #f8f7f3; }
+    .mini .carrossel p { margin: 0 0 0.3rem; min-height: 2.6em; }
+    .mini .captcha { display: flex; align-items: center; gap: 0.6rem; border: 1px solid #d0ccc0; border-radius: 8px; padding: 0.4rem 0.6rem; background: #f8f7f3; font-size: 0.85rem; }
+    .mini .captcha svg { width: 56px; height: 56px; flex: none; }
+    .mini .banner-pisca {
+      border-radius: 8px; padding: 0.7rem; color: #fff; font-weight: 800; text-align: center; margin: 0 0 0.6rem;
+      background: repeating-linear-gradient(45deg, #d90000 0 14px, #ffe600 14px 28px); text-shadow: 0 0 3px #000, 0 0 3px #000;
+    }
+    .mini .banner-calmo { border-radius: 8px; padding: 0.7rem; background: #e7f0fa; color: #10243e; font-weight: 700; margin: 0 0 0.6rem; border: 2px solid #0b5cad; }
+    .mini .legenda-desenho { font-size: 0.8rem; color: #4a5260; font-style: italic; margin: -0.3rem 0 0.6rem; }
+    .mini .pista { position: relative; height: 46px; border-radius: 8px; background: #f8f7f3; border: 1px solid #d0ccc0; overflow: hidden; margin: 0 0 0.45rem; }
+    .mini .pista::after { content: ""; position: absolute; left: 0; right: 0; bottom: 10px; height: 4px; background: #10243e; }
+    .mini .robo-anda { position: absolute; left: 6px; bottom: 12px; width: 34px; height: 22px; animation: anda 6s ease-in-out infinite alternate; }
+    .mini .robo-anda.pausado { animation-play-state: paused; }
+    @keyframes anda { from { transform: translateX(0); } to { transform: translateX(min(260px, 60vw)); } }
+    html[data-movimento="reduzido"] .mini .robo-anda { animation: none; }
+    @media (prefers-reduced-motion: reduce) { .mini .robo-anda { animation: none; } }
+
+    /* Sobre e avaliação */
+    .leitura { max-width: 72ch; }
+    .lead { font-size: 1.12rem; max-width: 68ch; }
+    .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.85rem; margin: 0.9rem 0 1.2rem; }
+    .cartao { background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.95rem 1rem; }
+    .cartao h3 { margin-top: 0; }
+    .cartao ol, .cartao ul { padding-left: 1.2rem; margin: 0.2rem 0 0.4rem; }
+    .secao { margin: 1.4rem 0; max-width: 80rem; }
+    .lista-simples { padding-left: 1.2rem; }
+    .lista-simples li { margin-bottom: 0.4rem; }
+    .passos-uso { counter-reset: p; list-style: none; padding: 0; display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); margin: 0.6rem 0 1rem; }
+    .passos-uso li { counter-increment: p; background: var(--superficie); border: 1px solid var(--linha); border-radius: 10px; padding: 0.6rem 0.75rem 0.6rem 2.7rem; position: relative; }
+    .passos-uso li::before { content: counter(p); position: absolute; left: 0.7rem; top: 0.6rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--marca); color: var(--superficie); font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; }
+    .destaque { border-left: 5px solid var(--marca); background: var(--marca-fundo); padding: 0.7rem 0.9rem; border-radius: 0 10px 10px 0; max-width: 80ch; }
+    .av-bloco { background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio); padding: 1rem 1.1rem; margin: 1rem 0; max-width: 64rem; }
+    .desafio-lista { list-style: none; padding: 0; margin: 0.6rem 0; }
+    .desafio-lista li { padding: 0.35rem 0; border-bottom: 1px solid var(--linha); }
+    .desafio-lista label { display: flex; gap: 0.55rem; align-items: flex-start; min-height: 44px; padding-top: 0.45rem; cursor: pointer; }
+    .desafio-lista input { width: 22px; height: 22px; flex: none; margin: 0; }
+    .retorno { font-size: 0.9rem; margin: 0.1rem 0 0.3rem 2rem; }
+    .retorno.certo { color: var(--ok); }
+    .retorno.errado { color: var(--comum); }
+    .pergunta { border-top: 1px solid var(--linha); padding-top: 0.8rem; margin-top: 0.8rem; }
+    html.js .pergunta { display: none; border: 0; margin: 0; }
+    html.js .pergunta.atual { display: block; }
+    .opcoes { list-style: none; padding: 0; margin: 0.5rem 0; display: grid; gap: 0.4rem; }
+    .opcoes .bt { width: 100%; text-align: left; justify-content: flex-start; font-weight: 600; }
+    .opcoes .bt.correta { border-color: var(--ok); background: var(--ok-fundo); color: var(--texto); }
+    .opcoes .bt.incorreta { border-color: var(--comum); border-style: dashed; background: var(--comum-fundo); color: var(--texto); }
+    .devolutiva { padding: 0.6rem 0.75rem; border-radius: 8px; background: var(--marca-fundo); }
+    html.js .resposta-aberta { display: none; }
+    .controles { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+    .grupo { border: 1px solid var(--linha); border-radius: 10px; padding: 0.5rem 0.8rem 0.7rem; margin: 0 0 0.7rem; }
+    .grupo legend { font-weight: 800; padding: 0 0.3rem; }
+    .item { display: flex; gap: 0.55rem; align-items: flex-start; padding: 0.3rem 0; }
+    .item input { width: 22px; height: 22px; flex: none; margin: 0.1rem 0 0; }
+    footer.rodape { border-top: 1px solid var(--linha); margin-top: 2rem; padding-top: 1rem; font-size: 0.9rem; color: var(--suave); }
+
+    html[data-movimento="reduzido"] *, html[data-movimento="reduzido"] *::before, html[data-movimento="reduzido"] *::after { scroll-behavior: auto !important; transition: none !important; }
+    @media print {
+      html.js .vista, html.js .perfil { display: block !important; }
+      .topo nav, .ferramentas, #painel-pref { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="pular" href="#conteudo" accesskey="1">Ir para o conteúdo</a>
+  <div id="avisos" class="somente-leitor" role="status" aria-live="polite"></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <filter id="f-protanopia"><feColorMatrix type="matrix" values="0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0"/></filter>
+    <filter id="f-deuteranopia"><feColorMatrix type="matrix" values="0.625 0.375 0 0 0  0.7 0.3 0 0 0  0 0.3 0.7 0 0  0 0 0 1 0"/></filter>
+    <filter id="f-tritanopia"><feColorMatrix type="matrix" values="0.95 0.05 0 0 0  0 0.433 0.567 0 0  0 0.475 0.525 0 0  0 0 0 1 0"/></filter>
+  </svg>
+
+  <div class="app">
+    <header class="topo">
+      <div class="topo-linha">
+        <div class="marca-titulo">
+          <p class="kicker">Objeto digital de aprendizagem · Licenciatura em Computação e Robótica · UFRGS</p>
+          <h1>Acessibilidade desde o início</h1>
+        </div>
+        <nav class="principal" aria-label="Principal">
+          <ul>
+            <li><a href="#sobre" data-vista-link="sobre">Comece aqui</a></li>
+            <li><a href="#palco" data-vista-link="palco" accesskey="2">Palco</a></li>
+            <li><a href="#avaliacao" data-vista-link="avaliacao" accesskey="4">Avaliação</a></li>
+          </ul>
+        </nav>
+        <button type="button" class="bt" id="btn-pref" aria-expanded="false" aria-controls="painel-pref" accesskey="3">Preferências de leitura</button>
+      </div>
+      <p class="atalhos">Atalhos: <kbd>1</kbd> conteúdo · <kbd>2</kbd> palco · <kbd>3</kbd> preferências · <kbd>4</kbd> avaliação, com Alt (Chrome e Edge), Alt + Shift (Firefox) ou Control + Option (Safari).</p>
+      <section id="painel-pref" aria-labelledby="t-pref" hidden>
+        <h2 id="t-pref">Preferências de leitura</h2>
+        <div class="ferramentas" role="group" aria-label="Preferências de leitura">
+          <button type="button" class="bt" id="fonte-menos">Diminuir fonte</button>
+          <button type="button" class="bt" id="fonte-mais">Aumentar fonte</button>
+          <button type="button" class="bt" id="pref-contraste" aria-pressed="false">Alto contraste</button>
+          <button type="button" class="bt" id="pref-dislexia" aria-pressed="false">Leitura para dislexia</button>
+          <button type="button" class="bt" id="pref-movimento" aria-pressed="false">Reduzir movimento</button>
+          <button type="button" class="bt" id="pref-restaurar">Restaurar</button>
+        </div>
+        <p>Fonte em <strong id="fonte-valor">100%</strong>. A escolha fica salva só neste navegador. Estas preferências ajustam a leitura deste objeto. Elas não tornam um site acessível sozinhas: o que faz isso é o código, que o palco mostra.</p>
+      </section>
+    </header>
+
+    <main id="conteudo" tabindex="-1">
+
+      <!-- ===================== COMECE AQUI ===================== -->
+      <section class="vista" id="sobre" aria-labelledby="t-sobre">
+        <h2 id="t-sobre" tabindex="-1">Comece aqui</h2>
+        <p class="lead">Cada perfil do palco mostra a mesma tela de matrícula feita de dois jeitos: como costuma ser feita e como deve ser feita. As anotações dizem o que muda, quem fica de fora e qual código resolve.</p>
+        <ol class="passos-uso">
+          <li>Escolha um perfil no palco. A ordem é livre.</li>
+          <li>Compare as duas versões e abra as anotações numeradas.</li>
+          <li>Use «Experimentar» para viver a barreira: tela apagada, só teclado, sem som, por voz.</li>
+          <li>Feche com a avaliação: desafio, quiz e checklist.</li>
+        </ol>
+        <p><a class="bt primario" href="#visao">Abrir o primeiro perfil</a></p>
+        <p id="progresso-sobre" class="estado">Perfis vistos: 0 de 7.</p>
+
+        <div class="grade">
+          <article class="cartao">
+            <h3>Habilidades</h3>
+            <p>Ao final, você consegue:</p>
+            <ol>
+              <li>reconhecer a barreira e dizer quem ela exclui;</li>
+              <li>trocar o padrão comum pela solução correta, com o código;</li>
+              <li>considerar quem não vê, não ouve, não fala, não usa as mãos ou lê de outro jeito;</li>
+              <li>revisar uma tela com a checklist.</li>
+            </ol>
+          </article>
+          <article class="cartao">
+            <h3>Conteúdo</h3>
+            <p>Sete perfis: cegueira; baixa visão e cores; surdez e audição; fala; motora e voz; cognição e leitura; fotossensibilidade e movimento. Cada um tem a comparação, as anotações e uma simulação.</p>
+          </article>
+          <article class="cartao">
+            <h3>Recursos</h3>
+            <p>Palco comparativo, anotações numeradas, transcrição de leitor de tela, filtros de daltonismo, simulação de legenda, comando por voz ou texto, prancha de comunicação, preferências de leitura e VLibras sob demanda. Tudo num arquivo HTML, sem instalar nada.</p>
+          </article>
+          <article class="cartao">
+            <h3>Avaliação</h3>
+            <p>Você avalia o próprio aprendizado: um desafio de encontrar barreiras num código, um quiz de 8 questões com explicação na hora e uma checklist de 12 itens. Referência: o desafio completo e 6 de 8 no quiz. Dá para refazer.</p>
+            <p><a href="#avaliacao">Ir para a avaliação</a></p>
+          </article>
+        </div>
+
+        <section class="secao" aria-labelledby="t-problema">
+          <h3 id="t-problema">O problema</h3>
+          <p class="leitura">Muita interface nasce pensando em quem enxerga bem, ouve, fala, usa mouse e lê rápido. A correção chega depois, quando a barreira já está espalhada no código. O desafio deste objeto é inverter essa ordem: ver o padrão comum, ver o correto e levar o correto para o próximo código, seu ou de um agente de IA.</p>
+        </section>
+
+        <section class="secao" aria-labelledby="t-publico">
+          <h3 id="t-publico">Para quem</h3>
+          <p class="leitura">Quem estuda aqui faz produtos digitais. As práticas existem para que estas pessoas consigam usar o resultado: pessoas cegas ou com baixa visão; daltônicas; surdas ou com deficiência auditiva; com deficiência de fala; com deficiência motora; com dislexia, TDAH, autismo ou deficiência intelectual; com epilepsia fotossensível ou distúrbios vestibulares. A mesma solução costuma ajudar mais gente: legenda serve no ônibus sem fone, contraste serve no sol, botão grande serve com uma mão ocupada.</p>
+        </section>
+
+        <section class="secao" aria-labelledby="t-termos">
+          <h3 id="t-termos">Palavras certas</h3>
+          <p class="leitura destaque">A Lei Brasileira de Inclusão (Lei nº 13.146/2015) usa <strong>pessoa com deficiência</strong>. «Portador de deficiência» caiu em desuso. Em vez de «mudo», diga <strong>pessoa com deficiência de fala</strong> ou <strong>pessoa não oralizada</strong>. «Surdo-mudo» está errado: a maioria das pessoas surdas não tem impedimento na fala. A Libras é reconhecida pela Lei nº 10.436/2002.</p>
+        </section>
+
+        <section class="secao" aria-labelledby="t-sites">
+          <h3 id="t-sites">O que os sites da disciplina mostram</h3>
+          <ul class="lista-simples leitura">
+            <li><a href="https://kidsheaven.com.br">Kidsheaven</a>: barra no canto com Libras por avatar, leitor de tela, fonte para dislexia, teclado e alto contraste.</li>
+            <li><a href="https://escolavirtual.gov.br">Escola Virtual.Gov</a>: segue o eMAG, tem atalhos de navegação no topo e estrutura compatível com leitor de tela.</li>
+            <li><a href="https://www.arezzo.com.br">Arezzo</a>: ferramenta assistiva (EqualWeb) com contraste, fonte, leitura de tela e comandos de voz.</li>
+            <li><a href="https://www.serasa.com.br">Serasa</a>: tradução automática para Libras e apoio à leitura e à navegação.</li>
+            <li><a href="https://aluno.escoladigital.pr.gov.br/aplicativos">Escola Digital do Paraná</a>: avalie você. Abra a página e passe a checklist da avaliação. Repare se há título por seção, texto alternativo nos ícones dos aplicativos, foco visível e Libras.</li>
+          </ul>
+          <p class="leitura destaque"><strong>Cuidado com a barra mágica.</strong> Barras e overlays ajudam a pessoa a ajustar a leitura, mas não consertam o código: botão sem nome continua sem nome e vídeo sem legenda continua sem legenda. Por isso, aqui, as preferências ficam num botão no topo, e o centro do objeto é o código certo.</p>
+        </section>
+      </section>
+
+      <!-- ===================== PALCO ===================== -->
+      <section class="vista" id="palco" aria-labelledby="t-palco">
+        <h2 id="t-palco" class="somente-leitor" tabindex="-1">Palco</h2>
+        <div class="palco-layout">
+          <nav class="trilho" aria-labelledby="t-trilho">
+            <h2 id="t-trilho">Perfis</h2>
+            <ol class="lista-perfis" id="lista-perfis">
+              <li><a href="#visao" data-perfil-link="visao"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM4 4l16 16"/></svg><span>Cegueira</span><span class="visto" data-visto="visao"></span></a></li>
+              <li><a href="#baixa-visao" data-perfil-link="baixa-visao"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><span>Baixa visão e cores</span><span class="visto" data-visto="baixa-visao"></span></a></li>
+              <li><a href="#audicao" data-perfil-link="audicao"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M7 9a5 5 0 0 1 10 0c0 4-4 4-4 8a3 3 0 0 1-6 0M3 3l18 18"/></svg><span>Surdez e audição</span><span class="visto" data-visto="audicao"></span></a></li>
+              <li><a href="#fala" data-perfil-link="fala"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 5h16v10H9l-5 4z"/><path stroke="currentColor" stroke-width="2" d="M8 10h8"/></svg><span>Fala</span><span class="visto" data-visto="fala"></span></a></li>
+              <li><a href="#motora" data-perfil-link="motora"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V3.5a1.5 1.5 0 0 1 3 0V11M14 11V5a1.5 1.5 0 0 1 3 0v8c0 4-3 7-6 7s-5-2-6-4l-2-4a1.5 1.5 0 0 1 2.6-1.5L8 13"/></svg><span>Motora e voz</span><span class="visto" data-visto="motora"></span></a></li>
+              <li><a href="#cognicao" data-perfil-link="cognicao"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 6h16M4 12h10M4 18h13"/></svg><span>Cognição e leitura</span><span class="visto" data-visto="cognicao"></span></a></li>
+              <li><a href="#fotossensibilidade" data-perfil-link="fotossensibilidade"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>Fotossensibilidade e movimento</span><span class="visto" data-visto="fotossensibilidade"></span></a></li>
+            </ol>
+            <p class="progresso-perfis" id="progresso-trilho">0 de 7 perfis vistos.</p>
+          </nav>
+
+          <div class="perfis">
+            <div class="visualizacao" role="group" aria-label="Visualização do palco">
+              <span class="rotulo">Visualização (aperte de novo para expandir):</span>
+              <button type="button" class="bt" id="vis-trilho" aria-pressed="false">Recolher perfis</button>
+              <button type="button" class="bt" id="vis-notas" aria-pressed="false">Ocultar anotações</button>
+              <button type="button" class="bt" id="vis-experimentar" aria-pressed="false">Recolher «Experimente»</button>
+            </div>
+
+            <!-- ============ 1. CEGUEIRA ============ -->
+            <section class="perfil" id="visao" aria-labelledby="t-visao">
+              <div class="palco" data-mostrar="comum" data-nota="1">
+                <div class="palco-cabeca">
+                  <p class="rotulo-perfil">Perfil 1 de 7</p>
+                  <h2 id="t-visao" tabindex="-1">Cegueira e leitor de tela</h2>
+                  <p class="quem">Quem é cego usa um leitor de tela (NVDA, VoiceOver, TalkBack, Narrador), que lê a página em voz ou em braille. O leitor anuncia a estrutura do código: título, botão, link, imagem. O que só existe no visual não chega.</p>
+                </div>
+                <div class="experimentar">
+                  <h3>Experimente: use como quem é cego</h3>
+                  <p class="exp-dica">Apague a tela. Embaixo de cada versão aparece o que um leitor de tela anunciaria, e você pode ouvir a lista.</p>
+                  <div class="ferramentas">
+                    <button type="button" class="bt" data-ferramenta="apagar" aria-pressed="false">Apagar a tela</button>
+                  </div>
+                  <details class="exp-mais"><summary>Como usar um leitor de tela de verdade</summary>
+                    <p>A lista é uma aproximação: NVDA, VoiceOver e TalkBack falam de jeitos diferentes. Para o real, ligue o leitor do seu aparelho: VoiceOver no Mac (Cmd + F5), Narrador no Windows (Ctrl + Win + Enter), TalkBack no Android ou VoiceOver no iPhone (nos Ajustes, em Acessibilidade).</p>
+                  </details>
+                </div>
+                <div class="alternar" role="group" aria-label="Versão exibida">
+                  <button type="button" class="bt" data-mostrar="comum" aria-pressed="true">Como costuma ser</button>
+                  <button type="button" class="bt" data-mostrar="ok" aria-pressed="false">Como deve ser</button>
+                </div>
+                <div class="versoes">
+                  <article class="versao versao-comum" aria-label="Como costuma ser feito: exemplo com barreiras">
+                    <p class="selo"><span aria-hidden="true">✕</span> Como costuma ser feito</p>
+                    <div class="moldura">
+                      <div class="barra-nav" aria-hidden="true"><span class="ponto"></span><span class="ponto"></span><span class="ponto"></span><span class="url">matricula.exemplo</span></div>
+                      <div class="mini mini-comum">
+                        <div class="cabeca-mini"><span class="pino" data-n="1" aria-hidden="true">1</span><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='18' fill='%230b5cad'/%3E%3Ctext x='20' y='26' font-size='15' text-anchor='middle' fill='white' font-family='Arial'%3EOR%3C/text%3E%3C/svg%3E"><div class="grande" data-alvo="1">Matrícula 2027</div>
+                          <span class="pino" data-n="2" aria-hidden="true">2</span><div class="icone-div" data-alvo="2" onclick="this.style.background='#d6e4f5'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="#10243e" stroke-width="2.5"/><path d="M15 15l6 6" stroke="#10243e" stroke-width="2.5"/></svg></div></div>
+                        <p><span class="pino" data-n="3" aria-hidden="true">3</span>Conheça o robô da oficina:</p>
+                        <img class="foto" data-alvo="3" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90'%3E%3Crect width='160' height='90' fill='%23e8eef5'/%3E%3Crect x='48' y='30' width='64' height='34' rx='6' fill='%230b5cad'/%3E%3Crect x='104' y='38' width='18' height='10' rx='2' fill='%23b8c2cc'/%3E%3Ccircle cx='62' cy='68' r='10' fill='%23222'/%3E%3Ccircle cx='98' cy='68' r='10' fill='%23222'/%3E%3Crect y='80' width='160' height='4' fill='%23111'/%3E%3C/svg%3E">
+                        <p><span class="pino" data-n="4" aria-hidden="true">4</span>Para ler o edital, <a href="#edital-exemplo-c" data-alvo="4">clique aqui</a>.</p>
+                        <p id="edital-exemplo-c" class="dica">Edital (exemplo): inscrições até 15 de março.</p>
+                        <p><span class="pino" data-n="5" aria-hidden="true">5</span><span class="falso-botao" data-alvo="5" data-acao="toast-visual">Enviar</span></p>
+                        <div class="aviso-verde" data-toast hidden>✓</div>
+                      </div>
+                    </div>
+                    <div class="caixa caixa-comum transcricao">
+                      <h4>O leitor de tela anunciaria</h4>
+                      <ol data-transcricao>
+                        <li>«imagem» (sem nome; alguns leitores leem o endereço do arquivo)</li>
+                        <li>«Matrícula 2027» como texto comum: não entra na lista de títulos</li>
+                        <li>nada para a lupa: não é botão nem recebe Tab</li>
+                        <li>«imagem» (sem descrição do robô)</li>
+                        <li>«link, clique aqui»</li>
+                        <li>«Enviar» como texto comum; depois do clique, silêncio</li>
+                      </ol>
+                      <button type="button" class="bt" data-ouvir>Ouvir esta lista</button>
+                    </div>
+                  </article>
+                  <article class="versao versao-ok" aria-label="Como deve ser feito">
+                    <p class="selo"><span aria-hidden="true">✓</span> Como deve ser feito</p>
+                    <div class="moldura">
+                      <div class="barra-nav" aria-hidden="true"><span class="ponto"></span><span class="ponto"></span><span class="ponto"></span><span class="url">matricula.exemplo</span></div>
+                      <div class="mini mini-ok">
+                        <div class="cabeca-mini"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='18' fill='%230b5cad'/%3E%3Ctext x='20' y='26' font-size='15' text-anchor='middle' fill='white' font-family='Arial'%3EOR%3C/text%3E%3C/svg%3E" alt="Oficina de Robótica"><span class="pino" data-n="1" aria-hidden="true">1</span><h3 data-alvo="1" style="margin:0">Matrícula 2027</h3></div>
+                        <p class="linha"><span class="pino" data-n="2" aria-hidden="true">2</span><button type="button" class="btn-icone" data-alvo="2" aria-label="Buscar" data-acao="status" data-msg="Busca aberta (exemplo)."><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6" fill="none" stroke="#10243e" stroke-width="2.5"/><path d="M15 15l6 6" stroke="#10243e" stroke-width="2.5"/></svg></button></p>
+                        <p><span class="pino" data-n="3" aria-hidden="true">3</span>Conheça o robô da oficina:</p>
+                        <img class="foto" data-alvo="3" alt="Robô azul de duas rodas, com um sensor na frente, sobre uma linha preta." src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90'%3E%3Crect width='160' height='90' fill='%23e8eef5'/%3E%3Crect x='48' y='30' width='64' height='34' rx='6' fill='%230b5cad'/%3E%3Crect x='104' y='38' width='18' height='10' rx='2' fill='%23b8c2cc'/%3E%3Ccircle cx='62' cy='68' r='10' fill='%23222'/%3E%3Ccircle cx='98' cy='68' r='10' fill='%23222'/%3E%3Crect y='80' width='160' height='4' fill='%23111'/%3E%3C/svg%3E">
+                        <p><span class="pino" data-n="4" aria-hidden="true">4</span><a href="#edital-exemplo-a" data-alvo="4">Ler o edital da oficina</a></p>
+                        <p id="edital-exemplo-a" class="dica">Edital (exemplo): inscrições até 15 de março.</p>
+                        <p><span class="pino" data-n="5" aria-hidden="true">5</span><button type="button" class="btn-ok" data-alvo="5" data-acao="status" data-msg="Matrícula enviada. A confirmação chega por e-mail.">Enviar matrícula</button></p>
+                        <p class="aviso-ok" role="status" data-status></p>
+                      </div>
+                    </div>
+                    <div class="caixa caixa-ok transcricao">
+                      <h4>O leitor de tela anunciaria</h4>
+                      <ol data-transcricao>
+                        <li>«imagem, Oficina de Robótica»</li>
+                        <li>«título nível 3, Matrícula 2027»</li>
+                        <li>«botão, Buscar»</li>
+                        <li>«imagem, Robô azul de duas rodas, com um sensor na frente, sobre uma linha preta»</li>
+                        <li>«link, Ler o edital da oficina»</li>
+                        <li>«botão, Enviar matrícula» e, depois do clique: «Matrícula enviada. A confirmação chega por e-mail.»</li>
+                      </ol>
+                      <button type="button" class="bt" data-ouvir>Ouvir esta lista</button>
+                    </div>
+                  </article>
+                </div>
+              </div>
+              <aside class="notas" aria-labelledby="n-visao">
+                <h3 id="n-visao">Anotações</h3>
+                <p>Abra uma anotação para destacar o ponto nas duas versões.</p>
+                <ol class="lista-notas">
+                  <li class="nota"><button type="button" class="nota-botao" data-n="1" aria-expanded="true"><span class="pino" aria-hidden="true">1</span>Título de verdade<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Texto grande e em negrito dentro de um <code>div</code>.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Títulos <code>h1</code> a <code>h6</code>, na ordem, sem pular nível.</dd>
+                      <dt>Quem fica de fora</dt><dd>Quem usa leitor de tela navega pulando de título em título. Sem título, precisa ouvir tudo.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 1.3.1 (A) e 2.4.6 (AA).</dd>
+                    </dl><details><summary>Ver código</summary><pre><code>&lt;!-- comum --&gt;
+&lt;div class="grande"&gt;Matrícula 2027&lt;/div&gt;
+&lt;!-- correto --&gt;
+&lt;h2&gt;Matrícula 2027&lt;/h2&gt;</code></pre></details></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="2" aria-expanded="false"><span class="pino" aria-hidden="true">2</span>Botão com nome<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Ícone de lupa num <code>div</code> com <code>onclick</code>.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd><code>button</code> com nome: <code>aria-label</code> ou texto escondido visualmente.</dd>
+                      <dt>Quem fica de fora</dt><dd>Leitor de tela não anuncia nada. Teclado e acionador não chegam.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 4.1.2 (A) e 2.1.1 (A).</dd>
+                    </dl><details><summary>Ver código</summary><pre><code>&lt;button type="button" aria-label="Buscar"&gt;
+  &lt;svg aria-hidden="true" focusable="false"&gt;…&lt;/svg&gt;
+&lt;/button&gt;</code></pre></details></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="3" aria-expanded="false"><span class="pino" aria-hidden="true">3</span>Texto alternativo<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd><code>img</code> sem <code>alt</code>, ou <code>alt="imagem"</code>.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>O <code>alt</code> diz o que a imagem informa. Imagem só decorativa leva <code>alt=""</code>.</dd>
+                      <dt>Quem fica de fora</dt><dd>Quem não vê a imagem perde a informação.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 1.1.1 (A).</dd>
+                    </dl><details><summary>Ver código</summary><pre><code>&lt;img src="robo.jpg"
+  alt="Robô azul de duas rodas, com um sensor na frente, sobre uma linha preta."&gt;</code></pre></details></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="4" aria-expanded="false"><span class="pino" aria-hidden="true">4</span>Link que diz o destino<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>«Clique aqui», «saiba mais».</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>O texto do link diz para onde vai: «Ler o edital da oficina».</dd>
+                      <dt>Quem fica de fora</dt><dd>O leitor de tela lista os links da página. Uma lista com cinco «clique aqui» não ajuda ninguém.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 2.4.4 (A).</dd>
+                    </dl></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="5" aria-expanded="false"><span class="pino" aria-hidden="true">5</span>Aviso que é anunciado<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Um aviso verde aparece e some. Nada é falado.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>A mensagem entra numa região com <code>role="status"</code>. O leitor anuncia sem tirar o foco do lugar.</dd>
+                      <dt>Quem fica de fora</dt><dd>Quem não vê o aviso não sabe se a matrícula foi enviada.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 4.1.3 (AA).</dd>
+                    </dl><details><summary>Ver código</summary><pre><code>&lt;p role="status" id="msg"&gt;&lt;/p&gt;
+&lt;script&gt;
+  msg.textContent = "Matrícula enviada.";
+&lt;/script&gt;</code></pre></details></div></li>
+                </ol>
+              </aside>
+            </section>
+
+            <!-- ============ 2. BAIXA VISÃO E CORES ============ -->
+            <section class="perfil" id="baixa-visao" aria-labelledby="t-bv">
+              <div class="palco" data-mostrar="comum" data-nota="1">
+                <div class="palco-cabeca">
+                  <p class="rotulo-perfil">Perfil 2 de 7</p>
+                  <h2 id="t-bv" tabindex="-1">Baixa visão e daltonismo</h2>
+                  <p class="quem">Quem tem baixa visão amplia a tela, precisa de contraste e segue o foco do teclado. Quem é daltônico confunde algumas cores, geralmente vermelho e verde. Idosos e quem usa o celular no sol passam pelo mesmo.</p>
+                </div>
+                <div class="experimentar">
+                  <h3>Experimente: veja como quem tem baixa visão ou daltonismo</h3>
+                  <p class="exp-dica">Escolha um filtro e amplie. Compare as bolinhas coloridas com o texto «Vagas abertas» e «Lotada».</p>
+                  <div class="ferramentas" role="group" aria-label="Filtro de visão">
+                    <button type="button" class="bt" data-filtro="" aria-pressed="true">Sem filtro</button>
+                    <button type="button" class="bt" data-filtro="url(#f-protanopia)" aria-pressed="false">Protanopia</button>
+                    <button type="button" class="bt" data-filtro="url(#f-deuteranopia)" aria-pressed="false">Deuteranopia</button>
+                    <button type="button" class="bt" data-filtro="url(#f-tritanopia)" aria-pressed="false">Tritanopia</button>
+                    <button type="button" class="bt" data-filtro="grayscale(1)" aria-pressed="false">Sem cores</button>
+                    <button type="button" class="bt" data-filtro="blur(1.6px)" aria-pressed="false">Visão embaçada</button>
+                  </div>
+                  <div class="ferramentas">
+                    <button type="button" class="bt" data-ferramenta="zoom" aria-pressed="false">Ampliar 200%</button>
+                  </div>
+                  <details class="exp-mais"><summary>Como funciona</summary>
+                    <p>Os filtros são aproximações de como pessoas daltônicas veem as cores. Protanopia e deuteranopia confundem vermelho e verde; tritanopia confunde azul e amarelo. Com «Ampliar 200%», a versão comum corta o texto e a correta se reorganiza. Use Tab nas duas versões para ver o foco.</p>
+                  </details>
+                </div>
+                <div class="alternar" role="group" aria-label="Versão exibida">
+                  <button type="button" class="bt" data-mostrar="comum" aria-pressed="true">Como costuma ser</button>
+                  <button type="button" class="bt" data-mostrar="ok" aria-pressed="false">Como deve ser</button>
+                </div>
+                <div class="versoes" data-filtravel>
+                  <article class="versao versao-comum" aria-label="Como costuma ser feito: exemplo com barreiras">
+                    <p class="selo"><span aria-hidden="true">✕</span> Como costuma ser feito</p>
+                    <div class="moldura zoom-alvo">
+                      <div class="barra-nav" aria-hidden="true"><span class="ponto"></span><span class="ponto"></span><span class="ponto"></span><span class="url">matricula.exemplo</span></div>
+                      <div class="mini mini-comum">
+                        <div class="fixo">
+                          <p class="cinza" data-alvo="1"><span class="pino" data-n="1" aria-hidden="true">1</span>Preencha os dados abaixo para garantir sua vaga na oficina.</p>
+                          <label for="bv-c-email">E-mail</label>
+                          <p><span class="pino" data-n="2" aria-hidden="true">2</span><input id="bv-c-email" type="email" value="ana.gmail.com" data-alvo="2" style="border-color:#d22;max-width:240px"></p>
+                          <p style="margin-bottom:0.3rem"><span class="pino" data-n="3" aria-hidden="true">3</span><strong>Turmas</strong></p>
+                          <ul class="lista-turmas" data-alvo="3">
+                            <li><span class="bolinha" style="background:#2fa84f"></span>Terça, 14h</li>
+                            <li><span class="bolinha" style="background:#d8342a"></span>Quinta, 14h</li>
+                          </ul>
+                          <p><span class="pino" data-n="4" aria-hidden="true">4</span><span data-alvo="4">Largura fixa: este texto não quebra a linha e some quando a tela amplia.</span></p>
+                          <p><span class="pino" data-n="5" aria-hidden="true">5</span><button type="button" class="sem-foco" data-alvo="5">Continuar</button> <button type="button" class="sem-foco">Voltar</button></p>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                  <article class="versao versao-ok" aria-label="Como deve ser feito">
+                    <p class="selo"><span aria-hidden="true">✓</span> Como deve ser feito</p>
+                    <div class="moldura zoom-alvo">
+                      <div class="barra-nav" aria-hidden="true"><span class="ponto"></span><span class="ponto"></span><span class="ponto"></span><span class="url">matricula.exemplo</span></div>
+                      <div class="mini mini-ok">
+                        <p data-alvo="1" style="color:#1f2933"><span class="pino" data-n="1" aria-hidden="true">1</span>Preencha os dados abaixo para garantir sua vaga na oficina.</p>
+                        <label for="bv-a-email">E-mail</label>
+                        <p style="margin:0"><span class="pino" data-n="2" aria-hidden="true">2</span><input id="bv-a-email" type="email" value="ana.gmail.com" data-alvo="2" aria-invalid="true" aria-describedby="bv-a-erro" style="border-color:#8f1c06;border-width:3px"></p>
+                        <p id="bv-a-erro" class="erro-txt"><span aria-hidden="true">⚠ </span>Falta o @. Exemplo: ana@gmail.com</p>
+                        <p style="margin-bottom:0.3rem"><span class="pino" data-n="3" aria-hidden="true">3</span><strong>Turmas</strong></p>
+                        <ul class="lista-turmas" data-alvo="3">
+                          <li>Terça, 14h — <span class="estado-turma" style="color:#0f6b3a"><span aria-hidden="true">✓</span> Vagas abertas</span></li>
+                          <li>Quinta, 14h — <span class="estado-turma" style="color:#8f1c06"><span aria-hidden="true">✕</span> Lotada</span></li>
+                        </ul>
+                        <p><span class="pino" data-n="4" aria-hidden="true">4</span><span data-alvo="4">Largura flexível: este texto quebra a linha e continua inteiro quando a tela amplia.</span></p>
+                        <p><span class="pino" data-n="5" aria-hidden="true">5</span><button type="button" class="btn-ok" data-alvo="5">Continuar</button> <button type="button">Voltar</button></p>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              </div>
+              <aside class="notas" aria-labelledby="n-bv">
+                <h3 id="n-bv">Anotações</h3>
+                <p>Abra uma anotação para destacar o ponto nas duas versões.</p>
+                <ol class="lista-notas">
+                  <li class="nota"><button type="button" class="nota-botao" data-n="1" aria-expanded="true"><span class="pino" aria-hidden="true">1</span>Contraste do texto<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Cinza claro <code>#9a9a9a</code> no branco: 2,8:1.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Pelo menos 4,5:1 para texto normal e 3:1 para texto grande. Aqui: <code>#1f2933</code>, 14,7:1.</dd>
+                      <dt>Quem fica de fora</dt><dd>Baixa visão, idosos, tela no sol, monitor ruim.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 1.4.3 (AA).</dd>
+                    </dl></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="2" aria-expanded="false"><span class="pino" aria-hidden="true">2</span>Erro não depende da cor<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Só a borda fica vermelha.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Texto do erro ligado ao campo, um ícone e <code>aria-invalid</code>. A cor só reforça.</dd>
+                      <dt>Quem fica de fora</dt><dd>Daltônicos, leitor de tela, baixa visão.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 1.4.1 (A) e 3.3.1 (A).</dd>
+                    </dl><details><summary>Ver código</summary><pre><code>&lt;label for="email"&gt;E-mail&lt;/label&gt;
+&lt;input id="email" type="email"
+  aria-invalid="true" aria-describedby="email-erro"&gt;
+&lt;p id="email-erro"&gt;Falta o @. Exemplo: ana@gmail.com&lt;/p&gt;</code></pre></details></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="3" aria-expanded="false"><span class="pino" aria-hidden="true">3</span>Estado escrito, não só pintado<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Bolinha verde quer dizer vaga, vermelha quer dizer lotada.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Escrever o estado, com ícone de forma diferente.</dd>
+                      <dt>Quem fica de fora</dt><dd>Daltônicos. Teste com o filtro de deuteranopia.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 1.4.1 (A).</dd>
+                    </dl></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="4" aria-expanded="false"><span class="pino" aria-hidden="true">4</span>Ampliar sem cortar<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Largura fixa em pixels, texto que não quebra, zoom bloqueado com <code>user-scalable=no</code>.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Medidas relativas (<code>rem</code>, <code>%</code>), o texto quebra a linha e o conteúdo cabe numa tela de 320 px de largura sem rolagem lateral.</dd>
+                      <dt>Quem fica de fora</dt><dd>Quem amplia a tela 200% ou 400%. Use o botão «Ampliar 200%».</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 1.4.4 (AA) e 1.4.10 (AA).</dd>
+                    </dl><details><summary>Ver código</summary><pre><code>&lt;meta name="viewport"
+  content="width=device-width, initial-scale=1"&gt;
+.cartao { max-width: 40rem; width: 100%; }</code></pre></details></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="5" aria-expanded="false"><span class="pino" aria-hidden="true">5</span>Foco visível<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd><code>outline: none</code> «porque fica feio».</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Contorno de pelo menos 2 px, com contraste, que não fica escondido atrás de outro elemento.</dd>
+                      <dt>Quem fica de fora</dt><dd>Quem usa teclado e não sabe onde está.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 2.4.7 (AA), 2.4.11 (AA) e 1.4.11 (AA).</dd>
+                    </dl><details><summary>Ver código</summary><pre><code>:focus-visible {
+  outline: 3px solid #1b1f24;
+  outline-offset: 2px;
+}</code></pre></details></div></li>
+                </ol>
+              </aside>
+            </section>
+
+            <!-- ============ 3. SURDEZ E AUDIÇÃO ============ -->
+            <section class="perfil" id="audicao" aria-labelledby="t-au">
+              <div class="palco" data-mostrar="comum" data-nota="1">
+                <div class="palco-cabeca">
+                  <p class="rotulo-perfil">Perfil 3 de 7</p>
+                  <h2 id="t-au" tabindex="-1">Surdez e deficiência auditiva</h2>
+                  <p class="quem">Para muitas pessoas surdas, a Libras é a primeira língua e o português escrito é a segunda. Quem perdeu a audição ao longo da vida costuma ler português com facilidade e depende de legenda. Nenhuma das duas recebe informação que só vem por som.</p>
+                </div>
+                <div class="experimentar">
+                  <h3>Experimente: assista como quem não ouve</h3>
+                  <p class="exp-dica">O som começa desligado. Aperte «Reproduzir» nos dois vídeos e envie os dois formulários vazios.</p>
+                  <div class="ferramentas">
+                    <button type="button" class="bt" data-ferramenta="som" aria-pressed="false">Ligar o som do exemplo</button>
+                    <button type="button" class="bt" data-ferramenta="vlibras">Ativar VLibras nesta página</button>
+                  </div>
+                  <p class="estado" data-vlibras-estado>VLibras desligado. Ao ativar, a página baixa o widget do governo federal, o que precisa de internet.</p>
+                  <details class="exp-mais"><summary>Como funciona e sobre o VLibras</summary>
+                    <p>Na versão comum, o vídeo não tem legenda e o erro do formulário é só um bip. Se você ligar o som, o vídeo é narrado pela voz do navegador e o bip toca. Na versão correta, a legenda conta o que foi dito e o erro aparece escrito.</p>
+                    <p>O VLibras vem de vlibras.gov.br. O trecho que você pedir para traduzir vai para esse serviço. A tradução é automática e pode errar: em conteúdo decisivo, conte com intérprete humano.</p>
+                  </details>
+                </div>
+                <div class="alternar" role="group" aria-label="Versão exibida">
+                  <button type="button" class="bt" data-mostrar="comum" aria-pressed="true">Como costuma ser</button>
+                  <button type="button" class="bt" data-mostrar="ok" aria-pressed="false">Como deve ser</button>
+                </div>
+                <div class="versoes">
+                  <article class="versao versao-comum" aria-label="Como costuma ser feito: exemplo com barreiras">
+                    <p class="selo"><span aria-hidden="true">✕</span> Como costuma ser feito</p>
+                    <div class="moldura">
+                      <div class="barra-nav" aria-hidden="true"><span class="ponto"></span><span class="ponto"></span><span class="ponto"></span><span class="url">matricula.exemplo</span></div>
+                      <div class="mini mini-comum">
+                        <p><span class="pino" data-n="1" aria-hidden="true">1</span><span class="pino" data-n="5" aria-hidden="true">5</span>Vídeo de apresentação <span class="dica">(no site real, começaria sozinho, com som)</span></p>
+                        <div class="video-sim" data-video="comum" data-alvo="1">
+                          <div class="video-tela"><svg viewBox="0 0 300 120" aria-hidden="true"><rect width="300" height="120" fill="#10243e"/><rect y="96" width="300" height="5" fill="#ffd54a"/><g class="robo-v"><rect x="10" y="62" width="44" height="26" rx="5" fill="#5aa0e6"/><circle cx="20" cy="92" r="7" fill="#fff"/><circle cx="44" cy="92" r="7" fill="#fff"/></g></svg></div>
+                          <div class="video-ctrl"><button type="button" data-video-play>▶ Reproduzir</button><span class="video-tempo">0:00 / 0:12</span><span class="som" data-som-indicador hidden>♪ áudio</span></div>
+                        </div>
+                        <p data-alvo="2"><span class="pino" data-n="2" aria-hidden="true">2</span>(sem transcrição)</p>
+                        <label for="au-c-email"><span class="pino" data-n="3" aria-hidden="true">3</span>E-mail</label>
+                        <p class="linha"><input id="au-c-email" type="email" style="max-width:14rem"> <button type="button" data-alvo="3" data-acao="bip">Enviar</button></p>
+                        <p data-alvo="4"><span class="pino" data-n="4" aria-hidden="true">4</span>Conteúdo só em português escrito.</p>
+                      </div>
+                    </div>
+                  </article>
+                  <article class="versao versao-ok" aria-label="Como deve ser feito">
+                    <p class="selo"><span aria-hidden="true">✓</span> Como deve ser feito</p>
+                    <div class="moldura">
+                      <div class="barra-nav" aria-hidden="true"><span class="ponto"></span><span class="ponto"></span><span class="ponto"></span><span class="url">matricula.exemplo</span></div>
+                      <div class="mini mini-ok">
+                        <p><span class="pino" data-n="1" aria-hidden="true">1</span><span class="pino" data-n="5" aria-hidden="true">5</span>Vídeo de apresentação <span class="dica">(só começa quando você pede)</span></p>
+                        <div class="video-sim" data-video="ok" data-alvo="1">
+                          <div class="video-tela"><svg viewBox="0 0 300 120" aria-hidden="true"><rect width="300" height="120" fill="#10243e"/><rect y="96" width="300" height="5" fill="#ffd54a"/><g class="robo-v"><rect x="10" y="62" width="44" height="26" rx="5" fill="#5aa0e6"/><circle cx="20" cy="92" r="7" fill="#fff"/><circle cx="44" cy="92" r="7" fill="#fff"/></g></svg><p class="video-legenda" data-legenda></p></div>
+                          <div class="video-ctrl"><button type="button" class="btn-ok" data-video-play>▶ Reproduzir</button><span class="video-tempo">0:00 / 0:12</span><span class="som">Legenda ligada</span></div>
+                        </div>
+                        <details data-alvo="2"><summary><span class="pino" data-n="2" aria-hidden="true">2</span>Transcrição do vídeo</summary>
+                          <p>[Música baixa.] Olá! Esta é a Oficina de Robótica. [Motor ligando.] O robô segue a linha preta. As inscrições vão até 15 de março. Traga um caderno: o kit de peças é nosso.</p>
+                        </details>
+                        <label for="au-a-email"><span class="pino" data-n="3" aria-hidden="true">3</span>E-mail</label>
+                        <p class="linha" style="margin-bottom:0"><input id="au-a-email" type="email" aria-describedby="au-a-erro" style="max-width:14rem"> <button type="button" class="btn-ok" data-alvo="3" data-acao="erro-visivel" data-campo="au-a-email" data-erro="au-a-erro">Enviar</button></p>
+                        <p id="au-a-erro" class="erro-txt" hidden><span aria-hidden="true">⚠ </span>Escreva seu e-mail para receber a confirmação.</p>
+                        <p data-alvo="4" style="margin-top:0.6rem"><span class="pino" data-n="4" aria-hidden="true">4</span>Libras: intérprete em vídeo nas partes principais. Para o restante, o VLibras traduz o texto quando você pede.</p>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              </div>
+              <aside class="notas" aria-labelledby="n-au">
+                <h3 id="n-au">Anotações</h3>
+                <p>Abra uma anotação para destacar o ponto nas duas versões.</p>
+                <ol class="lista-notas">
+                  <li class="nota"><button type="button" class="nota-botao" data-n="1" aria-expanded="true"><span class="pino" aria-hidden="true">1</span>Legenda<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Vídeo só com a fala e a legenda automática da plataforma, sem revisão.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Legenda sincronizada e revisada, que também indica os sons que importam: [motor ligando].</dd>
+                      <dt>Quem fica de fora</dt><dd>Pessoas surdas ou com deficiência auditiva. Também quem está no ônibus sem fone.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 1.2.2 (A).</dd>
+                    </dl><details><summary>Ver código</summary><pre><code>&lt;video controls&gt;
+  &lt;source src="apresentacao.mp4" type="video/mp4"&gt;
+  &lt;track kind="captions" src="legenda.vtt"
+         srclang="pt-BR" label="Português" default&gt;
+&lt;/video&gt;</code></pre></details></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="2" aria-expanded="false"><span class="pino" aria-hidden="true">2</span>Transcrição<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Nada além do vídeo.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>O texto completo logo abaixo, com falas e sons.</dd>
+                      <dt>Quem fica de fora</dt><dd>Pessoas surdocegas, que leem em braille; quem tem internet fraca; quem prefere ler.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 1.2.1 (A) para áudio e 1.2.8 (AAA) para vídeo.</dd>
+                    </dl></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="3" aria-expanded="false"><span class="pino" aria-hidden="true">3</span>Aviso que se vê<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>O erro é avisado só com um bip.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Mensagem escrita junto do campo. O som pode existir, como reforço.</dd>
+                      <dt>Quem fica de fora</dt><dd>Quem não ouve, ou está com o som desligado.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 3.3.1 (A) e 1.3.3 (A).</dd>
+                    </dl></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="4" aria-expanded="false"><span class="pino" aria-hidden="true">4</span>Libras<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Só português escrito, ou um widget instalado e esquecido.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Intérprete humano em vídeo no conteúdo principal. O VLibras entra como apoio automático, carregado quando a pessoa pede.</dd>
+                      <dt>Quem fica de fora</dt><dd>Pessoas surdas que têm a Libras como primeira língua.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 1.2.6 (AAA). Lei nº 10.436/2002.</dd>
+                    </dl><details><summary>Ver código</summary><pre><code>&lt;button type="button" id="libras"&gt;Ativar VLibras&lt;/button&gt;
+&lt;script&gt;
+libras.onclick = function () {
+  var s = document.createElement("script");
+  s.src = "https://vlibras.gov.br/app/vlibras-plugin.js";
+  s.onload = function () {
+    new window.VLibras.Widget({ rootPath: "https://vlibras.gov.br/app" });
+  };
+  document.body.appendChild(s);
+};
+&lt;/script&gt;</code></pre></details></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="5" aria-expanded="false"><span class="pino" aria-hidden="true">5</span>Som só quando a pessoa pede<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>O vídeo começa sozinho, com som.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Nada toca até a pessoa apertar o play. Se tocar sozinho por mais de 3 segundos, precisa de um botão para parar.</dd>
+                      <dt>Quem fica de fora</dt><dd>Quem usa leitor de tela (o som do vídeo cobre a voz do leitor) e pessoas autistas sensíveis a som.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 1.4.2 (A).</dd>
+                    </dl></div></li>
+                </ol>
+              </aside>
+            </section>
+
+            <!-- ============ 4. FALA ============ -->
+            <section class="perfil" id="fala" aria-labelledby="t-fa">
+              <div class="palco" data-mostrar="comum" data-nota="1">
+                <div class="palco-cabeca">
+                  <p class="rotulo-perfil">Perfil 4 de 7</p>
+                  <h2 id="t-fa" tabindex="-1">Deficiência de fala</h2>
+                  <p class="quem">Pessoas não oralizadas, com afasia, disartria ou gagueira, e muitas pessoas surdas, não usam a voz para se comunicar ou usam com dificuldade. A barreira está em todo canal que só aceita voz: telefone, assistente de voz, confirmação falada.</p>
+                </div>
+                <div class="experimentar">
+                  <h3>Experimente: peça ajuda sem usar a voz</h3>
+                  <p class="exp-dica">Na versão comum, o microfone é o único caminho. Na correta, escreva, toque numa resposta rápida ou use a prancha.</p>
+                  <div class="ferramentas">
+                    <button type="button" class="bt" data-ferramenta="prancha">Abrir a prancha de comunicação</button>
+                  </div>
+                  <details class="exp-mais"><summary>O que é a prancha</summary>
+                    <p>A prancha segue a ideia da comunicação aumentativa e alternativa (CAA): símbolo e palavra no mesmo botão. Muitas pessoas não oralizadas usam pranchas, no papel ou no celular, para se comunicar.</p>
+                  </details>
+                </div>
+                <div class="alternar" role="group" aria-label="Versão exibida">
+                  <button type="button" class="bt" data-mostrar="comum" aria-pressed="true">Como costuma ser</button>
+                  <button type="button" class="bt" data-mostrar="ok" aria-pressed="false">Como deve ser</button>
+                </div>
+                <div class="versoes">
+                  <article class="versao versao-comum" aria-label="Como costuma ser feito: exemplo com barreiras">
+                    <p class="selo"><span aria-hidden="true">✕</span> Como costuma ser feito</p>
+                    <div class="moldura">
+                      <div class="barra-nav" aria-hidden="true"><span class="ponto"></span><span class="ponto"></span><span class="ponto"></span><span class="url">matricula.exemplo</span></div>
+                      <div class="mini mini-comum">
+                        <h3 style="font-size:1rem"><span class="pino" data-n="1" aria-hidden="true">1</span>Assistente da matrícula</h3>
+                        <div data-alvo="1">
+                          <p>Toque no microfone e fale o que você precisa.</p>
+                          <p><button type="button" class="mic-grande" data-acao="mic-falso">🎙 Falar</button></p>
+                          <p class="dica" data-mic-retorno></p>
+                        </div>
+                        <p data-alvo="2"><span class="pino" data-n="2" aria-hidden="true">2</span>Dúvidas? <strong>Só por telefone:</strong> 0800 000 0000.</p>
+                        <p data-alvo="3"><span class="pino" data-n="3" aria-hidden="true">3</span>Para confirmar sua identidade, diga em voz alta: «Eu quero me matricular».</p>
+                        <p data-alvo="4" class="dica"><span class="pino" data-n="4" aria-hidden="true">4</span>Atendimento especial para surdos-mudos.</p>
+                      </div>
+                    </div>
+                  </article>
+                  <article class="versao versao-ok" aria-label="Como deve ser feito">
+                    <p class="selo"><span aria-hidden="true">✓</span> Como deve ser feito</p>
+                    <div class="moldura">
+                      <div class="barra-nav" aria-hidden="true"><span class="ponto"></span><span class="ponto"></span><span class="ponto"></span><span class="url">matricula.exemplo</span></div>
+                      <div class="mini mini-ok">
+                        <h3 style="font-size:1rem"><span class="pino" data-n="1" aria-hidden="true">1</span>Assistente da matrícula</h3>
+                        <div data-alvo="1">
+                          <div class="chat" role="log" aria-label="Conversa com o assistente" data-chat><p>Assistente: Olá! Escreva, toque numa resposta rápida ou use a prancha.</p></div>
+                          <label for="fa-msg">Sua mensagem</label>
+                          <p class="linha"><input id="fa-msg" type="text" style="max-width:13rem"> <button type="button" class="btn-ok" data-acao="chat-enviar">Enviar</button></p>
+                          <div class="rapidas" role="group" aria-label="Respostas rápidas">
+                            <button type="button" data-chat-msg="Quero me inscrever">Quero me inscrever</button>
+                            <button type="button" data-chat-msg="Quais são os horários?">Horários</button>
+                          </div>
+                          <details><summary>Prancha de comunicação</summary>
+                            <div class="prancha" role="group" aria-label="Prancha de comunicação">
+                              <button type="button" data-chat-msg="Quero me inscrever"><span class="simb" aria-hidden="true">📝</span>Quero me inscrever</button>
+                              <button type="button" data-chat-msg="Quais são os horários?"><span class="simb" aria-hidden="true">🕑</span>Horários</button>
+                              <button type="button" data-chat-msg="Onde fica?"><span class="simb" aria-hidden="true">📍</span>Onde fica?</button>
+                              <button type="button" data-chat-msg="Preciso de apoio"><span class="simb" aria-hidden="true">🤝</span>Preciso de apoio</button>
+                              <button type="button" data-chat-msg="Sim"><span class="simb" aria-hidden="true">👍</span>Sim</button>
+                              <button type="button" data-chat-msg="Não"><span class="simb" aria-hidden="true">👎</span>Não</button>
+                            </div>
+                          </details>
+                        </div>
+                        <p data-alvo="2" style="margin-top:0.6rem"><span class="pino" data-n="2" aria-hidden="true">2</span>Dúvidas: chat aqui, e-mail, WhatsApp ou telefone. Você escolhe.</p>
+                        <p data-alvo="3"><span class="pino" data-n="3" aria-hidden="true">3</span>Para confirmar sua identidade, enviamos um código para seu e-mail.</p>
+                        <p data-alvo="4" class="dica"><span class="pino" data-n="4" aria-hidden="true">4</span>Atendimento em Libras e por escrito para pessoas surdas e pessoas com deficiência de fala.</p>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              </div>
+              <aside class="notas" aria-labelledby="n-fa">
+                <h3 id="n-fa">Anotações</h3>
+                <p>As WCAG não têm um critério só para fala. A regra vem do princípio «operável»: nenhuma tarefa pode depender de um único jeito de agir.</p>
+                <ol class="lista-notas">
+                  <li class="nota"><button type="button" class="nota-botao" data-n="1" aria-expanded="true"><span class="pino" aria-hidden="true">1</span>Assistente que não exige voz<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Só microfone: «fale o que você precisa».</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Texto, respostas rápidas e prancha de símbolos. A voz é uma opção a mais.</dd>
+                      <dt>Quem fica de fora</dt><dd>Pessoas não oralizadas, com afasia ou disartria; pessoas surdas; quem está num lugar onde não pode falar.</dd>
+                      <dt>Referência</dt><dd>Princípio operável das WCAG. A norma europeia EN 301 549 trata comunicação por texto em tempo real.</dd>
+                    </dl></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="2" aria-expanded="false"><span class="pino" aria-hidden="true">2</span>Mais de um canal de contato<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>«Só por telefone».</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Chat, e-mail, mensagem e telefone, sempre no mesmo lugar da página.</dd>
+                      <dt>Quem fica de fora</dt><dd>Quem não fala e quem não ouve.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 3.2.6 (A), ajuda consistente.</dd>
+                    </dl></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="3" aria-expanded="false"><span class="pino" aria-hidden="true">3</span>Confirmação sem voz<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Identidade confirmada por uma frase falada.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Código por e-mail ou SMS, senha ou aplicativo.</dd>
+                      <dt>Quem fica de fora</dt><dd>Quem não fala, ou fala de um jeito que o sistema não reconhece.</dd>
+                      <dt>Referência</dt><dd>Princípio operável das WCAG; boa prática.</dd>
+                    </dl></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="4" aria-expanded="false"><span class="pino" aria-hidden="true">4</span>Palavras que respeitam<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>«Surdo-mudo», «mudo», «portador de deficiência».</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>«Pessoa surda», «pessoa com deficiência de fala», «pessoa não oralizada», «pessoa com deficiência».</dd>
+                      <dt>Quem fica de fora</dt><dd>Quem se vê descrito de forma errada ou ofensiva no próprio site.</dd>
+                      <dt>Referência</dt><dd>Lei Brasileira de Inclusão (Lei nº 13.146/2015).</dd>
+                    </dl></div></li>
+                </ol>
+              </aside>
+            </section>
+
+            <!-- ============ 5. MOTORA E VOZ ============ -->
+            <section class="perfil" id="motora" aria-labelledby="t-mo">
+              <div class="palco" data-mostrar="comum" data-nota="1">
+                <div class="palco-cabeca">
+                  <p class="rotulo-perfil">Perfil 5 de 7</p>
+                  <h2 id="t-mo" tabindex="-1">Deficiência motora e acesso por voz</h2>
+                  <p class="quem">Quem tem tremor, paralisia, amputação ou lesão por esforço repetitivo pode usar só o teclado, um acionador (switch), uma ponteira ou a voz: Controle por Voz no iPhone e no Mac, Acesso por Voz no Android, Acesso por Voz no Windows, Dragon. Esses programas acionam os controles pelo nome.</p>
+                </div>
+                <div class="experimentar">
+                  <h3>Experimente: sem mouse e por voz</h3>
+                  <p class="exp-dica">Ligue «Só teclado» e tente se matricular com Tab, Espaço, setas e Enter. Depois dê um comando como quem usa controle por voz.</p>
+                  <div class="ferramentas">
+                    <button type="button" class="bt" data-ferramenta="teclado" aria-pressed="false">Só teclado</button>
+                    <button type="button" class="bt" data-ferramenta="relogio" aria-pressed="false">Pausar o relógio do exemplo</button>
+                  </div>
+                  <form class="ferramentas" data-voz-form>
+                    <label for="voz-comando" style="font-weight:700">Comando de voz</label>
+                    <input id="voz-comando" type="text" value="clique Enviar" style="font:inherit;min-height:44px;padding:0.4rem 0.6rem;border:2px solid var(--suave);border-radius:8px;background:var(--superficie);color:var(--texto);flex:1;min-width:10rem">
+                    <button type="submit" class="bt primario">Executar</button>
+                    <button type="button" class="bt" data-ferramenta="microfone" hidden>Falar o comando</button>
+                  </form>
+                  <p class="exp-dica">O resultado aparece embaixo do rótulo de cada versão.</p>
+                  <details class="exp-mais"><summary>Como funciona</summary>
+                    <p>«Só teclado» desliga o mouse e o toque no palco. Na versão comum, o turno não pode ser escolhido e o «Enviar» não recebe foco. Programas de controle por voz acionam o controle pelo nome que está no código. Experimente «clique Enviar», «clique Fechar aviso» ou «clique Tarde».</p>
+                    <p>O botão «Falar o comando» só aparece em navegador com reconhecimento de voz (Chrome, Edge e Safari; o Firefox não tem). No Chrome e no Edge, o áudio vai para um serviço on-line de reconhecimento.</p>
+                  </details>
+                </div>
+                <div class="alternar" role="group" aria-label="Versão exibida">
+                  <button type="button" class="bt" data-mostrar="comum" aria-pressed="true">Como costuma ser</button>
+                  <button type="button" class="bt" data-mostrar="ok" aria-pressed="false">Como deve ser</button>
+                </div>
+                <div class="versoes">
+                  <article class="versao versao-comum" aria-label="Como costuma ser feito: exemplo com barreiras">
+                    <p class="selo"><span aria-hidden="true">✕</span> Como costuma ser feito</p>
+                    <p class="saida-voz" data-voz-saida="comum" aria-live="polite">Comando de voz: aguardando.</p>
+                    <div class="moldura">
+                      <div class="barra-nav" aria-hidden="true"><span class="ponto"></span><span class="ponto"></span><span class="ponto"></span><span class="url">matricula.exemplo</span></div>
+                      <div class="mini mini-comum" data-mini-motora="comum">
+                        <div class="faixa" data-alvo="2"><span><span class="pino" data-n="2" aria-hidden="true">2</span>Novidade: kits novos!</span><span class="fechar-mini" data-acao="fechar-faixa">×</span></div>
+                        <p class="relogio" data-alvo="4"><span class="pino" data-n="4" aria-hidden="true">4</span>Sessão expira em <span data-relogio>45</span> s</p>
+                        <p style="margin:0"><span class="pino" data-n="1" aria-hidden="true">1</span><strong>Turno</strong> (arraste a bolinha)</p>
+                        <div class="trilho-arraste" data-alvo="1" data-arraste><div class="botao-arraste"></div></div>
+                        <div class="rotulos-arraste" aria-hidden="true"><span>Manhã</span><span>Tarde</span><span>Noite</span></div>
+                        <p class="dica" data-arraste-valor>Turno: nenhum</p>
+                        <p class="linha" style="font-size:0.85rem"><input type="checkbox" class="mini-check" id="mo-c-regras"><label for="mo-c-regras" style="display:inline;font-weight:400;margin:0">Li as regras</label></p>
+                        <p><span class="pino" data-n="3" aria-hidden="true">3</span><span class="pino" data-n="5" aria-hidden="true">5</span><span class="falso-botao" data-alvo="3" aria-label="btn_submit_02" data-acao="enviar-motora-comum">Enviar</span></p>
+                        <p class="dica" data-motora-retorno></p>
+                      </div>
+                    </div>
+                  </article>
+                  <article class="versao versao-ok" aria-label="Como deve ser feito">
+                    <p class="selo"><span aria-hidden="true">✓</span> Como deve ser feito</p>
+                    <p class="saida-voz" data-voz-saida="ok" aria-live="polite">Comando de voz: aguardando.</p>
+                    <div class="moldura">
+                      <div class="barra-nav" aria-hidden="true"><span class="ponto"></span><span class="ponto"></span><span class="ponto"></span><span class="url">matricula.exemplo</span></div>
+                      <div class="mini mini-ok" data-mini-motora="ok">
+                        <div class="faixa" data-alvo="2"><span><span class="pino" data-n="2" aria-hidden="true">2</span>Novidade: kits novos!</span><button type="button" class="btn-icone" style="min-width:44px;justify-content:center" data-acao="fechar-faixa">Fechar aviso</button></div>
+                        <p data-alvo="4" class="dica"><span class="pino" data-n="4" aria-hidden="true">4</span>Sem limite de tempo. Seus dados ficam aqui até você enviar.</p>
+                        <fieldset class="radios" data-alvo="1"><legend><span class="pino" data-n="1" aria-hidden="true">1</span>Turno</legend>
+                          <label><input type="radio" name="mo-turno" value="Manhã"> Manhã</label>
+                          <label><input type="radio" name="mo-turno" value="Tarde"> Tarde</label>
+                          <label><input type="radio" name="mo-turno" value="Noite"> Noite</label>
+                        </fieldset>
+                        <label class="check-grande"><input type="checkbox" id="mo-a-regras"> Li as regras</label>
+                        <p><span class="pino" data-n="3" aria-hidden="true">3</span><span class="pino" data-n="5" aria-hidden="true">5</span><button type="button" class="btn-ok" data-alvo="3" data-acao="status" data-msg="Matrícula enviada.">Enviar matrícula</button></p>
+                        <p class="aviso-ok" role="status" data-status></p>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              </div>
+              <aside class="notas" aria-labelledby="n-mo">
+                <h3 id="n-mo">Anotações</h3>
+                <p>Abra uma anotação para destacar o ponto nas duas versões.</p>
+                <ol class="lista-notas">
+                  <li class="nota"><button type="button" class="nota-botao" data-n="1" aria-expanded="true"><span class="pino" aria-hidden="true">1</span>Escolher sem arrastar<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Controle deslizante que só funciona arrastando.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Botões de opção (<code>radio</code>), ou um controle que também aceita clique simples e as setas do teclado.</dd>
+                      <dt>Quem fica de fora</dt><dd>Tremor, pouca força, ponteira de cabeça, teclado, acionador.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 2.5.7 (AA) e 2.1.1 (A).</dd>
+                    </dl><details><summary>Ver código</summary><pre><code>&lt;fieldset&gt;
+  &lt;legend&gt;Turno&lt;/legend&gt;
+  &lt;label&gt;&lt;input type="radio" name="turno"&gt; Manhã&lt;/label&gt;
+  &lt;label&gt;&lt;input type="radio" name="turno"&gt; Tarde&lt;/label&gt;
+&lt;/fieldset&gt;</code></pre></details></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="2" aria-expanded="false"><span class="pino" aria-hidden="true">2</span>Alvo grande<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Um «×» de 14 px para fechar e uma caixa de seleção de 12 px.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Área de toque de no mínimo 24 × 24 px; o recomendado é 44 × 44. O rótulo também pode ser clicado.</dd>
+                      <dt>Quem fica de fora</dt><dd>Tremor, Parkinson, paralisia cerebral, dedo grande na tela pequena.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 2.5.8 (AA).</dd>
+                    </dl></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="3" aria-expanded="false"><span class="pino" aria-hidden="true">3</span>Controle de verdade<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Um <code>span</code> verde com <code>onclick</code> no papel de botão.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd><code>button</code>: recebe Tab, responde a Enter e Espaço e é anunciado como botão.</dd>
+                      <dt>Quem fica de fora</dt><dd>Teclado, acionador, leitor de tela, controle por voz.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 2.1.1 (A) e 4.1.2 (A).</dd>
+                    </dl></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="4" aria-expanded="false"><span class="pino" aria-hidden="true">4</span>Tempo que respeita<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>A sessão expira em 45 s e apaga tudo.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Sem limite. Se o limite for necessário, avisar antes e oferecer mais tempo com uma ação simples.</dd>
+                      <dt>Quem fica de fora</dt><dd>Quem digita devagar, usa acionador ou dita por voz.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 2.2.1 (A).</dd>
+                    </dl></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="5" aria-expanded="false"><span class="pino" aria-hidden="true">5</span>Nome falado igual ao nome visível<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>O botão mostra «Enviar», mas o nome no código é <code>aria-label="btn_submit_02"</code>.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>O nome acessível começa pelo texto que aparece. Quem diz «clique Enviar» é atendido.</dd>
+                      <dt>Quem fica de fora</dt><dd>Quem usa controle por voz. Teste com o comando acima.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 2.5.3 (A).</dd>
+                    </dl><details><summary>Ver código</summary><pre><code>&lt;!-- comum --&gt;
+&lt;span onclick="enviar()" aria-label="btn_submit_02"&gt;Enviar&lt;/span&gt;
+&lt;!-- correto --&gt;
+&lt;button type="submit"&gt;Enviar matrícula&lt;/button&gt;</code></pre></details></div></li>
+                </ol>
+              </aside>
+            </section>
+
+            <!-- ============ 6. COGNIÇÃO E LEITURA ============ -->
+            <section class="perfil" id="cognicao" aria-labelledby="t-co">
+              <div class="palco" data-mostrar="comum" data-nota="1">
+                <div class="palco-cabeca">
+                  <p class="rotulo-perfil">Perfil 6 de 7</p>
+                  <h2 id="t-co" tabindex="-1">Cognição, dislexia, TDAH e autismo</h2>
+                  <p class="quem">Dislexia, TDAH, autismo, deficiência intelectual, ansiedade e cansaço mudam o jeito de ler e de prestar atenção. O que ajuda é texto simples, tela previsível, nada se mexendo sozinho e erro que explica o que fazer.</p>
+                </div>
+                <div class="experimentar">
+                  <h3>Experimente: leia com mais esforço</h3>
+                  <p class="exp-dica">Embaralhe as letras e compare o texto longo em caixa alta com os passos curtos.</p>
+                  <div class="ferramentas">
+                    <button type="button" class="bt" data-ferramenta="embaralhar" aria-pressed="false">Embaralhar letras</button>
+                    <button type="button" class="bt" data-ferramenta="carrossel" aria-pressed="false">Parar o carrossel do exemplo</button>
+                  </div>
+                  <p class="estado" data-carrossel-estado></p>
+                  <details class="exp-mais"><summary>Como funciona</summary>
+                    <p>«Embaralhar letras» é uma ilustração, não um diagnóstico: algumas pessoas com dislexia contam que leem assim. O carrossel comum troca sozinho a cada 3 segundos e não tem pausa; o botão acima para o exemplo.</p>
+                  </details>
+                </div>
+                <div class="alternar" role="group" aria-label="Versão exibida">
+                  <button type="button" class="bt" data-mostrar="comum" aria-pressed="true">Como costuma ser</button>
+                  <button type="button" class="bt" data-mostrar="ok" aria-pressed="false">Como deve ser</button>
+                </div>
+                <div class="versoes">
+                  <article class="versao versao-comum" aria-label="Como costuma ser feito: exemplo com barreiras">
+                    <p class="selo"><span aria-hidden="true">✕</span> Como costuma ser feito</p>
+                    <div class="moldura">
+                      <div class="barra-nav" aria-hidden="true"><span class="ponto"></span><span class="ponto"></span><span class="ponto"></span><span class="url">matricula.exemplo</span></div>
+                      <div class="mini mini-comum">
+                        <p class="caixa-alta" data-alvo="1" data-embaralhar><span class="pino" data-n="1" aria-hidden="true">1</span>Procedimento de efetivação de matrícula: o(a) candidato(a) deverá proceder à anexação da documentação comprobatória pertinente, conforme disposto no item 4.2.1 do edital, observados os prazos peremptórios estabelecidos, sob pena de indeferimento da solicitação.</p>
+                        <div class="carrossel" data-alvo="2" data-carrossel="auto"><span class="pino" data-n="2" aria-hidden="true">2</span><p data-slide data-embaralhar>Aviso 1: kits novos chegaram para a turma de terça.</p></div>
+                        <label for="co-c-tel"><span class="pino" data-n="3" aria-hidden="true">3</span>Telefone</label>
+                        <p class="linha" style="margin-bottom:0.2rem"><input id="co-c-tel" type="tel" value="(51) 9999" style="max-width:12rem"> <button type="button" data-alvo="3" data-acao="erro-generico">Enviar</button></p>
+                        <p class="erro-txt" data-erro-generico hidden>Erro 422: dados inválidos.</p>
+                        <div class="captcha" data-alvo="4"><span class="pino" data-n="4" aria-hidden="true">4</span><svg viewBox="0 0 56 56" aria-hidden="true"><g transform="rotate(130 28 28)"><rect x="14" y="16" width="28" height="18" rx="4" fill="#0b5cad"/><circle cx="20" cy="38" r="5" fill="#222"/><circle cx="36" cy="38" r="5" fill="#222"/></g></svg><span>Gire o robô até ele ficar em pé para provar que você é humano.</span></div>
+                      </div>
+                    </div>
+                  </article>
+                  <article class="versao versao-ok" aria-label="Como deve ser feito">
+                    <p class="selo"><span aria-hidden="true">✓</span> Como deve ser feito</p>
+                    <div class="moldura">
+                      <div class="barra-nav" aria-hidden="true"><span class="ponto"></span><span class="ponto"></span><span class="ponto"></span><span class="url">matricula.exemplo</span></div>
+                      <div class="mini mini-ok">
+                        <div data-alvo="1"><p style="margin-bottom:0.2rem"><span class="pino" data-n="1" aria-hidden="true">1</span><strong>Como fazer a matrícula</strong></p>
+                          <ol style="margin:0 0 0.6rem;padding-left:1.3rem">
+                            <li data-embaralhar>Tire uma foto do seu RG.</li>
+                            <li data-embaralhar>Envie a foto aqui.</li>
+                            <li data-embaralhar>Faça isso até 15 de março.</li>
+                          </ol></div>
+                        <div class="carrossel" data-alvo="2" data-carrossel="manual"><span class="pino" data-n="2" aria-hidden="true">2</span><p data-slide data-embaralhar>Aviso 1 de 3: kits novos chegaram para a turma de terça.</p>
+                          <p class="linha" style="margin:0"><button type="button" data-carrossel-passo="-1">Aviso anterior</button><button type="button" data-carrossel-passo="1">Próximo aviso</button></p></div>
+                        <label for="co-a-tel"><span class="pino" data-n="3" aria-hidden="true">3</span>Telefone com DDD</label>
+                        <p class="dica" id="co-a-dica">Só números. Exemplo: 51999998888</p>
+                        <p class="linha" style="margin-bottom:0.2rem"><input id="co-a-tel" type="tel" value="(51) 9999" aria-describedby="co-a-dica co-a-erro" style="max-width:12rem"> <button type="button" class="btn-ok" data-alvo="3" data-acao="erro-claro">Enviar</button></p>
+                        <p class="erro-txt" id="co-a-erro" hidden></p>
+                        <p data-alvo="4" class="dica" style="margin-top:0.5rem"><span class="pino" data-n="4" aria-hidden="true">4</span>Para confirmar que é você, mandamos um código para seu e-mail.</p>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              </div>
+              <aside class="notas" aria-labelledby="n-co">
+                <h3 id="n-co">Anotações</h3>
+                <p>Abra uma anotação para destacar o ponto nas duas versões.</p>
+                <ol class="lista-notas">
+                  <li class="nota"><button type="button" class="nota-botao" data-n="1" aria-expanded="true"><span class="pino" aria-hidden="true">1</span>Linguagem simples<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Parágrafo longo, palavras difíceis, tudo em caixa alta e justificado.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Frases curtas, palavras do dia a dia, passos numerados, texto alinhado à esquerda.</dd>
+                      <dt>Quem fica de fora</dt><dd>Dislexia, deficiência intelectual, quem lê em segunda língua (inclusive pessoas surdas).</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 3.1.5 (AAA) e 1.4.8 (AAA).</dd>
+                    </dl></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="2" aria-expanded="false"><span class="pino" aria-hidden="true">2</span>Movimento sob controle<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Carrossel que troca sozinho a cada 3 segundos.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Parado, com botões anterior e próximo. Se for automático, botão de pausa visível.</dd>
+                      <dt>Quem fica de fora</dt><dd>TDAH, autismo, leitura lenta, leitor de tela.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 2.2.2 (A).</dd>
+                    </dl></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="3" aria-expanded="false"><span class="pino" aria-hidden="true">3</span>Erro que ensina<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>«Erro 422: dados inválidos.»</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Diz qual campo, o que está errado e como corrigir. Dá o formato antes do erro.</dd>
+                      <dt>Quem fica de fora</dt><dd>Todo mundo, e mais ainda quem tem deficiência intelectual ou ansiedade.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 3.3.1 (A), 3.3.2 (A) e 3.3.3 (AA).</dd>
+                    </dl></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="4" aria-expanded="false"><span class="pino" aria-hidden="true">4</span>Sem quebra-cabeça para entrar<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>CAPTCHA de girar imagem, de achar semáforos, de copiar letras tortas.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Código por e-mail, link mágico, gerenciador de senhas permitido.</dd>
+                      <dt>Quem fica de fora</dt><dd>Deficiência intelectual, dislexia, cegos, deficiência motora.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 3.3.8 (AA).</dd>
+                    </dl></div></li>
+                </ol>
+              </aside>
+            </section>
+
+            <!-- ============ 7. FOTOSSENSIBILIDADE E MOVIMENTO ============ -->
+            <section class="perfil" id="fotossensibilidade" aria-labelledby="t-fo">
+              <div class="palco" data-mostrar="comum" data-nota="1">
+                <div class="palco-cabeca">
+                  <p class="rotulo-perfil">Perfil 7 de 7</p>
+                  <h2 id="t-fo" tabindex="-1">Fotossensibilidade e movimento</h2>
+                  <p class="quem">Luz piscando pode provocar crise em pessoas com epilepsia fotossensível. Movimento grande na tela, como parallax e zoom automático, causa tontura e náusea em quem tem distúrbio vestibular ou enxaqueca.</p>
+                </div>
+                <div class="experimentar">
+                  <h3>Experimente: o movimento</h3>
+                  <p class="estado" data-movimento-estado></p>
+                  <details class="exp-mais"><summary>Como funciona</summary>
+                    <p>Os sistemas operacionais têm a opção «reduzir movimento», e o CSS lê essa escolha com <code>prefers-reduced-motion</code>. A animação da versão correta para sozinha quando a opção está ligada, no sistema ou nas preferências deste objeto. O banner piscando da versão comum é um desenho: nada pisca de verdade.</p>
+                  </details>
+                </div>
+                <div class="alternar" role="group" aria-label="Versão exibida">
+                  <button type="button" class="bt" data-mostrar="comum" aria-pressed="true">Como costuma ser</button>
+                  <button type="button" class="bt" data-mostrar="ok" aria-pressed="false">Como deve ser</button>
+                </div>
+                <div class="versoes">
+                  <article class="versao versao-comum" aria-label="Como costuma ser feito: exemplo com barreiras, em desenho estático">
+                    <p class="selo"><span aria-hidden="true">✕</span> Como costuma ser feito</p>
+                    <div class="moldura">
+                      <div class="barra-nav" aria-hidden="true"><span class="ponto"></span><span class="ponto"></span><span class="ponto"></span><span class="url">matricula.exemplo</span></div>
+                      <div class="mini mini-comum">
+                        <div class="banner-pisca" data-alvo="1"><span class="pino" data-n="1" aria-hidden="true">1</span>ÚLTIMAS VAGAS!!!</div>
+                        <p class="legenda-desenho">Desenho estático. No site real, este banner piscaria 5 vezes por segundo. Não reproduzimos de propósito.</p>
+                        <p data-alvo="2"><span class="pino" data-n="2" aria-hidden="true">2</span>Ao rolar, o fundo desliza mais rápido que o texto (parallax) e as fotos crescem sozinhas.</p>
+                        <p data-alvo="3"><span class="pino" data-n="3" aria-hidden="true">3</span>Vídeo de fundo em repetição, começa sozinho e não tem botão de pausa.</p>
+                      </div>
+                    </div>
+                  </article>
+                  <article class="versao versao-ok" aria-label="Como deve ser feito">
+                    <p class="selo"><span aria-hidden="true">✓</span> Como deve ser feito</p>
+                    <div class="moldura">
+                      <div class="barra-nav" aria-hidden="true"><span class="ponto"></span><span class="ponto"></span><span class="ponto"></span><span class="url">matricula.exemplo</span></div>
+                      <div class="mini mini-ok">
+                        <div class="banner-calmo" data-alvo="1"><span class="pino" data-n="1" aria-hidden="true">1</span>Últimas vagas: inscrições até 15 de março.</div>
+                        <div data-alvo="2"><p style="margin-bottom:0.3rem"><span class="pino" data-n="2" aria-hidden="true">2</span>Animação pequena, que você controla:</p>
+                          <div class="pista"><svg class="robo-anda" viewBox="0 0 34 22" aria-hidden="true"><rect x="2" y="2" width="30" height="13" rx="3" fill="#0b5cad"/><circle cx="9" cy="17" r="4" fill="#222"/><circle cx="25" cy="17" r="4" fill="#222"/></svg></div>
+                          <p><button type="button" data-acao="pausar-robo" aria-pressed="false">Pausar animação</button></p></div>
+                        <p data-alvo="3"><span class="pino" data-n="3" aria-hidden="true">3</span>Vídeo parado. Ele só toca quando você aperta play.</p>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              </div>
+              <aside class="notas" aria-labelledby="n-fo">
+                <h3 id="n-fo">Anotações</h3>
+                <p>Abra uma anotação para destacar o ponto nas duas versões.</p>
+                <ol class="lista-notas">
+                  <li class="nota"><button type="button" class="nota-botao" data-n="1" aria-expanded="true"><span class="pino" aria-hidden="true">1</span>Nada pisca<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Banner piscando em vermelho e amarelo para chamar atenção.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Nada pisca mais de 3 vezes por segundo. O melhor é não piscar.</dd>
+                      <dt>Quem fica de fora</dt><dd>Pessoas com epilepsia fotossensível: o risco é de crise convulsiva.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 2.3.1 (A).</dd>
+                    </dl></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="2" aria-expanded="false"><span class="pino" aria-hidden="true">2</span>Movimento opcional<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Parallax, zoom e animação ao rolar, sem jeito de desligar.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Animação pequena, com pausa, e desligada quando o sistema pede menos movimento.</dd>
+                      <dt>Quem fica de fora</dt><dd>Distúrbio vestibular, enxaqueca, TDAH.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 2.2.2 (A) e 2.3.3 (AAA).</dd>
+                    </dl><details><summary>Ver código</summary><pre><code>@media (prefers-reduced-motion: reduce) {
+  .robo { animation: none; }
+}</code></pre></details></div></li>
+                  <li class="nota"><button type="button" class="nota-botao" data-n="3" aria-expanded="false"><span class="pino" aria-hidden="true">3</span>Vídeo não começa sozinho<span class="seta" aria-hidden="true">▾</span></button>
+                    <div class="nota-corpo"><dl>
+                      <dt class="t-comum">Como costuma ser</dt><dd>Vídeo de fundo em repetição, com <code>autoplay loop</code>.</dd>
+                      <dt class="t-ok">Como deve ser</dt><dd>Começa parado, com controles. Se tiver movimento por mais de 5 segundos, precisa de pausa.</dd>
+                      <dt>Quem fica de fora</dt><dd>Quem se distrai, quem fica tonto, quem tem internet limitada.</dd>
+                      <dt>Referência</dt><dd>WCAG 2.2: 2.2.2 (A) e 1.4.2 (A).</dd>
+                    </dl></div></li>
+                </ol>
+              </aside>
+            </section>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== AVALIAÇÃO ===================== -->
+      <section class="vista" id="avaliacao" aria-labelledby="t-av">
+        <h2 id="t-av" tabindex="-1">Avaliação</h2>
+        <p class="leitura">Esta avaliação é para você acompanhar o que aprendeu. Ela tem três partes, que podem ser feitas em qualquer ordem e refeitas quando quiser. Nada é enviado para um servidor. Referência: classificar certo os 10 itens do desafio e acertar pelo menos 6 de 8 no quiz. Depois, passe a checklist num site real.</p>
+
+        <section class="av-bloco" aria-labelledby="t-desafio">
+          <h3 id="t-desafio">1. Desafio: ache as barreiras</h3>
+          <p>Leia o código da página de inscrição de um campeonato. Marque só as frases que descrevem uma barreira que existe nesse código.</p>
+          <pre><code>&lt;div class="titulo"&gt;Campeonato de Robôs 2027&lt;/div&gt;
+&lt;img src="robo.jpg"&gt;
+&lt;p style="color:#aaa"&gt;Inscreva sua equipe até sexta.&lt;/p&gt;
+&lt;video src="regras.mp4" autoplay&gt;&lt;/video&gt;
+&lt;label for="equipe"&gt;Nome da equipe&lt;/label&gt;
+&lt;input id="equipe"&gt;
+&lt;input placeholder="E-mail do responsável"&gt;
+&lt;div class="botao" onclick="enviar()"&gt;Enviar&lt;/div&gt;
+&lt;p&gt;Dúvidas? Ligue 0800 000 0000.&lt;/p&gt;</code></pre>
+          <form id="desafio">
+            <ul class="desafio-lista">
+              <li data-certo="sim" data-explica="O título está num div. Deveria ser um h1 ou h2."><label><input type="checkbox"> O título não está marcado como título.</label></li>
+              <li data-certo="sim" data-explica="A img não tem alt."><label><input type="checkbox"> A imagem não tem texto alternativo.</label></li>
+              <li data-certo="sim" data-explica="#aaa no branco dá cerca de 2,3:1. O mínimo é 4,5:1."><label><input type="checkbox"> O aviso tem contraste baixo.</label></li>
+              <li data-certo="sim" data-explica="Tem autoplay e não tem track de legenda."><label><input type="checkbox"> O vídeo começa sozinho e não tem legenda.</label></li>
+              <li data-certo="nao" data-explica="Este campo tem label ligado pelo for e pelo id. Não é barreira."><label><input type="checkbox"> O campo «Nome da equipe» não tem rótulo.</label></li>
+              <li data-certo="sim" data-explica="O placeholder some quando a pessoa digita. Falta um label."><label><input type="checkbox"> O campo de e-mail depende só do placeholder.</label></li>
+              <li data-certo="sim" data-explica="Um div com onclick não recebe Tab nem Enter e não é anunciado como botão."><label><input type="checkbox"> «Enviar» não funciona pelo teclado.</label></li>
+              <li data-certo="sim" data-explica="O único contato é por telefone, o que exclui quem não fala ou não ouve."><label><input type="checkbox"> O contato exige falar ao telefone.</label></li>
+              <li data-certo="nao" data-explica="Nada no código pisca."><label><input type="checkbox"> A página tem conteúdo piscando.</label></li>
+              <li data-certo="nao" data-explica="Não há link no código."><label><input type="checkbox"> Há um link «clique aqui».</label></li>
+            </ul>
+            <div class="controles">
+              <button type="submit" class="bt primario">Conferir o desafio</button>
+              <button type="reset" class="bt">Recomeçar</button>
+            </div>
+            <p id="desafio-resultado" class="estado" role="status"></p>
+          </form>
+        </section>
+
+        <section class="av-bloco" aria-labelledby="t-quiz">
+          <h3 id="t-quiz">2. Quiz</h3>
+          <p>Oito questões. Cada resposta mostra o porquê na hora e indica o perfil para rever.</p>
+          <p id="quiz-posicao" class="estado" role="status"></p>
+          <div id="quiz">
+            <article class="pergunta" data-correta="b" data-rever="visao">
+              <h4>1. Uma foto que mostra a rampa de acesso do prédio</h4>
+              <ul class="opcoes">
+                <li><button type="button" class="bt" data-opcao="a">A. Deixar o alt vazio, porque a foto já aparece.</button></li>
+                <li><button type="button" class="bt" data-opcao="b">B. Escrever no alt a informação que a foto passa.</button></li>
+                <li><button type="button" class="bt" data-opcao="c">C. Escrever a palavra «imagem» no alt.</button></li>
+              </ul>
+              <p class="devolutiva" hidden></p>
+              <details class="resposta-aberta"><summary>Ver resposta</summary><p>B. Alt vazio é para imagem decorativa. Se a foto informa, o alt leva essa informação.</p></details>
+            </article>
+            <article class="pergunta" data-correta="b" data-rever="baixa-visao">
+              <h4>2. Um erro mostrado só com a borda vermelha</h4>
+              <ul class="opcoes">
+                <li><button type="button" class="bt" data-opcao="a">A. Basta, porque vermelho é a cor universal de erro.</button></li>
+                <li><button type="button" class="bt" data-opcao="b">B. Precisa de texto ligado ao campo. A cor só reforça.</button></li>
+              </ul>
+              <p class="devolutiva" hidden></p>
+              <details class="resposta-aberta"><summary>Ver resposta</summary><p>B. Daltônicos e leitores de tela não recebem a cor. O texto vai junto, com aria-describedby.</p></details>
+            </article>
+            <article class="pergunta" data-correta="c" data-rever="baixa-visao">
+              <h4>3. Contraste mínimo (nível AA) para texto normal</h4>
+              <ul class="opcoes">
+                <li><button type="button" class="bt" data-opcao="a">A. 2:1</button></li>
+                <li><button type="button" class="bt" data-opcao="b">B. 3:1</button></li>
+                <li><button type="button" class="bt" data-opcao="c">C. 4,5:1</button></li>
+              </ul>
+              <p class="devolutiva" hidden></p>
+              <details class="resposta-aberta"><summary>Ver resposta</summary><p>C. 3:1 vale para texto grande e para componentes da interface. 7:1 é o nível AAA.</p></details>
+            </article>
+            <article class="pergunta" data-correta="b" data-rever="audicao">
+              <h4>4. Um vídeo com fala e um alarme que toca no meio</h4>
+              <ul class="opcoes">
+                <li><button type="button" class="bt" data-opcao="a">A. A legenda traz só as falas.</button></li>
+                <li><button type="button" class="bt" data-opcao="b">B. A legenda traz as falas e indica o som que importa: [alarme].</button></li>
+              </ul>
+              <p class="devolutiva" hidden></p>
+              <details class="resposta-aberta"><summary>Ver resposta</summary><p>B. Para quem não ouve, o alarme também é informação.</p></details>
+            </article>
+            <article class="pergunta" data-correta="a" data-rever="fala">
+              <h4>5. O assistente de matrícula só aceita comando de voz</h4>
+              <ul class="opcoes">
+                <li><button type="button" class="bt" data-opcao="a">A. Exclui quem não fala. Precisa de texto, respostas rápidas ou prancha.</button></li>
+                <li><button type="button" class="bt" data-opcao="b">B. Está acessível, porque voz ajuda quem é cego.</button></li>
+              </ul>
+              <p class="devolutiva" hidden></p>
+              <details class="resposta-aberta"><summary>Ver resposta</summary><p>A. Voz é bom como opção, nunca como o único caminho.</p></details>
+            </article>
+            <article class="pergunta" data-correta="b" data-rever="motora">
+              <h4>6. O botão mostra «Enviar», mas no código tem aria-label="btn_02". A pessoa diz «clique Enviar».</h4>
+              <ul class="opcoes">
+                <li><button type="button" class="bt" data-opcao="a">A. Funciona, porque o texto aparece na tela.</button></li>
+                <li><button type="button" class="bt" data-opcao="b">B. Não funciona: o controle por voz procura o nome acessível, que é «btn_02».</button></li>
+              </ul>
+              <p class="devolutiva" hidden></p>
+              <details class="resposta-aberta"><summary>Ver resposta</summary><p>B. O nome acessível precisa conter o texto visível (WCAG 2.5.3).</p></details>
+            </article>
+            <article class="pergunta" data-correta="b" data-rever="cognicao">
+              <h4>7. Mensagem de erro de formulário</h4>
+              <ul class="opcoes">
+                <li><button type="button" class="bt" data-opcao="a">A. «Erro 422: dados inválidos.»</button></li>
+                <li><button type="button" class="bt" data-opcao="b">B. «O telefone precisa ter DDD e 8 ou 9 números. Exemplo: 51999998888.»</button></li>
+              </ul>
+              <p class="devolutiva" hidden></p>
+              <details class="resposta-aberta"><summary>Ver resposta</summary><p>B. O erro diz o campo, o problema e como corrigir.</p></details>
+            </article>
+            <article class="pergunta" data-correta="b" data-rever="sobre">
+              <h4>8. Instalar uma barra de acessibilidade (overlay) deixa o site acessível?</h4>
+              <ul class="opcoes">
+                <li><button type="button" class="bt" data-opcao="a">A. Sim, a barra resolve tudo sozinha.</button></li>
+                <li><button type="button" class="bt" data-opcao="b">B. Não. Ela ajusta a leitura, mas botão sem nome e vídeo sem legenda continuam iguais.</button></li>
+              </ul>
+              <p class="devolutiva" hidden></p>
+              <details class="resposta-aberta"><summary>Ver resposta</summary><p>B. Acessibilidade está no código. A barra é um complemento.</p></details>
+            </article>
+          </div>
+          <div class="controles" id="quiz-controles" hidden>
+            <button type="button" class="bt" id="quiz-anterior">Questão anterior</button>
+            <button type="button" class="bt" id="quiz-proxima">Próxima questão</button>
+          </div>
+          <div id="quiz-resultado" class="cartao" hidden tabindex="-1">
+            <h4>Resultado</h4>
+            <p id="quiz-pontos"></p>
+            <ul id="quiz-rever"></ul>
+            <button type="button" class="bt" id="quiz-refazer">Refazer o quiz</button>
+          </div>
+        </section>
+
+        <section class="av-bloco" aria-labelledby="t-check">
+          <h3 id="t-check">3. Checklist para usar num site de verdade</h3>
+          <p>Escolha um site, por exemplo um dos sites da disciplina, e marque o que ele cumpre. A marcação fica salva neste navegador.</p>
+          <p id="check-progresso" class="estado" role="status">0 de 12 itens marcados.</p>
+          <form id="checklist">
+            <fieldset class="grupo"><legend>Ver</legend>
+              <div class="item"><input type="checkbox" id="ck1"><label for="ck1">Imagens que informam têm texto alternativo.</label></div>
+              <div class="item"><input type="checkbox" id="ck2"><label for="ck2">O texto tem contraste de pelo menos 4,5:1.</label></div>
+              <div class="item"><input type="checkbox" id="ck3"><label for="ck3">Erro e estado não dependem só da cor.</label></div>
+              <div class="item"><input type="checkbox" id="ck4"><label for="ck4">Com zoom de 200%, nada some nem fica cortado.</label></div>
+            </fieldset>
+            <fieldset class="grupo"><legend>Ouvir</legend>
+              <div class="item"><input type="checkbox" id="ck5"><label for="ck5">Vídeos têm legenda e transcrição; há Libras no que é essencial.</label></div>
+              <div class="item"><input type="checkbox" id="ck6"><label for="ck6">Avisos sonoros também aparecem por escrito.</label></div>
+            </fieldset>
+            <fieldset class="grupo"><legend>Operar</legend>
+              <div class="item"><input type="checkbox" id="ck7"><label for="ck7">Tudo funciona só com teclado, com foco visível.</label></div>
+              <div class="item"><input type="checkbox" id="ck8"><label for="ck8">Alvos de toque têm pelo menos 24 px e nada exige arrastar.</label></div>
+              <div class="item"><input type="checkbox" id="ck9"><label for="ck9">O nome de cada botão no código contém o texto que aparece.</label></div>
+            </fieldset>
+            <fieldset class="grupo"><legend>Falar</legend>
+              <div class="item"><input type="checkbox" id="ck10"><label for="ck10">Nenhuma tarefa exige voz ou telefone.</label></div>
+            </fieldset>
+            <fieldset class="grupo"><legend>Entender</legend>
+              <div class="item"><input type="checkbox" id="ck11"><label for="ck11">Os erros dizem como corrigir.</label></div>
+              <div class="item"><input type="checkbox" id="ck12"><label for="ck12">Nada pisca, e o movimento pode ser pausado.</label></div>
+            </fieldset>
+            <button type="button" class="bt" id="check-limpar">Limpar marcações</button>
+          </form>
+        </section>
+
+        <footer class="rodape">
+          <p>Objeto digital de aprendizagem da Licenciatura em Computação e Robótica da UFRGS. As telas de matrícula são fictícias. O VLibras pertence ao governo federal e é desenvolvido pelo LAVID/UFPB.</p>
+          <ul class="lista-simples">
+            <li><a href="https://www.w3.org/WAI/WCAG22/quickref/">WCAG 2.2: referência rápida (W3C)</a></li>
+            <li><a href="https://emag.governoeletronico.gov.br/">eMAG 3.1: Modelo de Acessibilidade em Governo Eletrônico</a></li>
+            <li><a href="https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13146.htm">Lei Brasileira de Inclusão (Lei nº 13.146/2015)</a></li>
+            <li><a href="https://www.vlibras.gov.br/">VLibras</a></li>
+          </ul>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+    var html = document.documentElement;
+    var avisos = document.getElementById("avisos");
+    function avisar(t) { avisos.textContent = ""; setTimeout(function () { avisos.textContent = t; }, 50); }
+    function $(s, r) { return (r || document).querySelector(s); }
+    function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+    function guardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    function ler(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+    var sistemaMenosMovimento = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function menosMovimento() { return sistemaMenosMovimento || html.getAttribute("data-movimento") === "reduzido"; }
+
+    /* ---------- Preferências ---------- */
+    var pref = ler("oda-a11y", {});
+    var btnPref = $("#btn-pref"), painel = $("#painel-pref");
+    function aplicarPref() {
+      var f = pref.fonte || 100;
+      html.style.setProperty("--escala", f / 100);
+      $("#fonte-valor").textContent = f + "%";
+      html.toggleAttribute("data-contraste", !!pref.contraste);
+      if (pref.contraste) html.setAttribute("data-contraste", "alto");
+      if (pref.dislexia) html.setAttribute("data-dislexia", "sim"); else html.removeAttribute("data-dislexia");
+      if (pref.movimento) html.setAttribute("data-movimento", "reduzido"); else html.removeAttribute("data-movimento");
+      $("#pref-contraste").setAttribute("aria-pressed", String(!!pref.contraste));
+      $("#pref-dislexia").setAttribute("aria-pressed", String(!!pref.dislexia));
+      $("#pref-movimento").setAttribute("aria-pressed", String(!!pref.movimento));
+      guardar("oda-a11y", pref);
+      atualizarMovimento();
+    }
+    btnPref.addEventListener("click", function () {
+      var abrir = painel.hidden;
+      painel.hidden = !abrir;
+      btnPref.setAttribute("aria-expanded", String(abrir));
+      if (abrir) $("#fonte-menos").focus();
+    });
+    painel.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { painel.hidden = true; btnPref.setAttribute("aria-expanded", "false"); btnPref.focus(); }
+    });
+    $("#fonte-mais").addEventListener("click", function () { pref.fonte = Math.min(160, (pref.fonte || 100) + 10); aplicarPref(); avisar("Fonte em " + pref.fonte + "%."); });
+    $("#fonte-menos").addEventListener("click", function () { pref.fonte = Math.max(90, (pref.fonte || 100) - 10); aplicarPref(); avisar("Fonte em " + pref.fonte + "%."); });
+    $("#pref-contraste").addEventListener("click", function () { pref.contraste = !pref.contraste; aplicarPref(); });
+    $("#pref-dislexia").addEventListener("click", function () { pref.dislexia = !pref.dislexia; aplicarPref(); });
+    $("#pref-movimento").addEventListener("click", function () { pref.movimento = !pref.movimento; aplicarPref(); });
+    $("#pref-restaurar").addEventListener("click", function () { pref = {}; aplicarPref(); avisar("Preferências restauradas."); });
+
+    /* ---------- Fala do navegador ---------- */
+    var temVoz = "speechSynthesis" in window;
+    function vozPt() {
+      if (!temVoz) return null;
+      return speechSynthesis.getVoices().filter(function (v) { return /^pt/i.test(v.lang); })[0] || null;
+    }
+    if (temVoz) speechSynthesis.getVoices();
+    function falar(texto, aoFim) {
+      if (!temVoz) return false;
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(texto);
+      u.lang = "pt-BR";
+      var v = vozPt(); if (v) u.voice = v;
+      if (aoFim) u.onend = aoFim;
+      speechSynthesis.speak(u);
+      return true;
+    }
+
+    /* ---------- Rotas ---------- */
+    var PERFIS = ["visao", "baixa-visao", "audicao", "fala", "motora", "cognicao", "fotossensibilidade"];
+    var VISTAS = ["sobre", "palco", "avaliacao"];
+    var vistos = ler("oda-vistos", []);
+    var ultimoPerfil = ler("oda-ultimo", "visao");
+    var perfilAtual = null, primeira = true;
+    function marcarVistos() {
+      PERFIS.forEach(function (p) {
+        var s = $('[data-visto="' + p + '"]');
+        s.innerHTML = vistos.indexOf(p) > -1 ? '<span aria-hidden="true">✓</span><span class="somente-leitor">, visto</span>' : "";
+      });
+      var n = vistos.length;
+      $("#progresso-trilho").textContent = n + " de 7 perfis vistos.";
+      $("#progresso-sobre").textContent = "Perfis vistos: " + n + " de 7.";
+    }
+    function mostrarVista(id) {
+      VISTAS.forEach(function (v) { document.getElementById(v).classList.toggle("ativa", v === id); });
+      $$("[data-vista-link]").forEach(function (a) {
+        if (a.getAttribute("data-vista-link") === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      });
+    }
+    function mostrarPerfil(id) {
+      PERFIS.forEach(function (p) { document.getElementById(p).classList.toggle("ativa", p === id); });
+      $$("[data-perfil-link]").forEach(function (a) {
+        if (a.getAttribute("data-perfil-link") === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      });
+      perfilAtual = id; ultimoPerfil = id; guardar("oda-ultimo", id);
+      if (vistos.indexOf(id) < 0) { vistos.push(id); guardar("oda-vistos", vistos); }
+      marcarVistos();
+      ciclo();
+    }
+    function rota() {
+      var h = decodeURIComponent(location.hash.slice(1)) || "sobre";
+      var alvoFoco = null, titulo = "";
+      if (h === "palco") h = ultimoPerfil;
+      if (PERFIS.indexOf(h) > -1) {
+        mostrarVista("palco"); mostrarPerfil(h);
+        alvoFoco = $("#" + h + " h2");
+      } else if (h === "sobre" || h === "avaliacao") {
+        mostrarVista(h); perfilAtual = null; ciclo();
+        alvoFoco = $("#" + h + " > h2");
+      } else {
+        if (!$(".vista.ativa")) { mostrarVista("sobre"); }
+        return;
+      }
+      titulo = alvoFoco ? alvoFoco.textContent : "";
+      document.title = titulo + " · Acessibilidade desde o início";
+      if (!primeira && alvoFoco) alvoFoco.focus();
+      var v = $(".vista.ativa"); if (v && !primeira) v.scrollTop = 0;
+      primeira = false;
+    }
+    window.addEventListener("hashchange", rota);
+
+    /* ---------- Palco: alternar versão e anotações ---------- */
+    $$(".palco").forEach(function (palco) {
+      $$(".alternar [data-mostrar]", palco).forEach(function (b) {
+        b.addEventListener("click", function () {
+          palco.setAttribute("data-mostrar", b.getAttribute("data-mostrar"));
+          $$(".alternar [data-mostrar]", palco).forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+        });
+      });
+    });
+    $$(".perfil").forEach(function (perfil) {
+      var palco = $(".palco", perfil);
+      var botoes = $$(".nota-botao", perfil);
+      function abrir(b) {
+        botoes.forEach(function (o) {
+          var aberto = o === b && o.getAttribute("aria-expanded") !== "true";
+          if (o !== b) aberto = false;
+          o.setAttribute("aria-expanded", String(aberto));
+          o.nextElementSibling.hidden = !aberto;
+        });
+        var ativo = botoes.filter(function (o) { return o.getAttribute("aria-expanded") === "true"; })[0];
+        if (ativo) palco.setAttribute("data-nota", ativo.getAttribute("data-n")); else palco.removeAttribute("data-nota");
+      }
+      botoes.forEach(function (b, i) {
+        b.nextElementSibling.hidden = i !== 0;
+        b.setAttribute("aria-expanded", String(i === 0));
+        b.addEventListener("click", function () {
+          abrir(b);
+          if (b.getAttribute("aria-expanded") === "true") {
+            var alvo = $('[data-alvo="' + b.getAttribute("data-n") + '"]', palco.querySelector(".versao-ok")) || $('[data-alvo="' + b.getAttribute("data-n") + '"]', palco);
+            if (alvo && alvo.scrollIntoView && window.innerWidth >= 1024) alvo.scrollIntoView({ block: "nearest", behavior: menosMovimento() ? "auto" : "smooth" });
+          }
+        });
+      });
+    });
+
+    /* ---------- Ações genéricas dentro das mini-páginas ---------- */
+    function statusDe(el) { var m = el.closest(".mini"); return m && $("[data-status]", m); }
+    document.addEventListener("click", function (e) {
+      var el = e.target.closest("[data-acao]");
+      if (!el) return;
+      var acao = el.getAttribute("data-acao");
+      var mini = el.closest(".mini");
+      if (acao === "status") {
+        var s = statusDe(el); if (s) { s.textContent = ""; setTimeout(function () { s.textContent = el.getAttribute("data-msg"); }, 60); }
+      } else if (acao === "toast-visual") {
+        var t = $("[data-toast]", mini); t.hidden = false; t.textContent = "✓ Enviado";
+        clearTimeout(t._t); t._t = setTimeout(function () { t.hidden = true; }, 2500);
+      } else if (acao === "bip") {
+        if (somLigado) bip();
+      } else if (acao === "erro-visivel") {
+        var campo = document.getElementById(el.getAttribute("data-campo"));
+        var erro = document.getElementById(el.getAttribute("data-erro"));
+        var vazio = !campo.value.trim();
+        erro.hidden = !vazio;
+        campo.setAttribute("aria-invalid", String(vazio));
+        if (vazio) { campo.focus(); if (somLigado) bip(); }
+        else { erro.hidden = true; }
+      } else if (acao === "mic-falso") {
+        var r = $("[data-mic-retorno]", mini);
+        r.textContent = "🎙 Ouvindo… fale agora.";
+        setTimeout(function () { r.textContent = "Não entendi. Toque no microfone e fale de novo."; }, 2200);
+      } else if (acao === "chat-enviar") {
+        var inp = $("#fa-msg"); if (inp.value.trim()) { chat(inp.value.trim()); inp.value = ""; inp.focus(); }
+      } else if (acao === "fechar-faixa") {
+        var f = el.closest(".faixa"); f.hidden = true;
+        if (mini.getAttribute("data-mini-motora") === "ok") { avisar("Aviso fechado."); var prox = $("input", mini); if (prox) prox.focus(); }
+        setTimeout(function () { f.hidden = false; }, 6000);
+      } else if (acao === "enviar-motora-comum") {
+        $("[data-motora-retorno]", mini).textContent = "Enviado.";
+      } else if (acao === "erro-generico") {
+        $("[data-erro-generico]", mini).hidden = false;
+      } else if (acao === "erro-claro") {
+        var tel = $("#co-a-tel"), er = $("#co-a-erro");
+        var num = tel.value.replace(/\D/g, "");
+        if (num.length < 10 || num.length > 11) {
+          er.hidden = false; er.textContent = "⚠ O telefone precisa ter o DDD e mais 8 ou 9 números. Você escreveu " + num.length + " números.";
+          tel.setAttribute("aria-invalid", "true"); tel.focus();
+        } else {
+          er.hidden = false; er.textContent = "✓ Telefone certo."; tel.removeAttribute("aria-invalid");
+        }
+      } else if (acao === "pausar-robo") {
+        roboPausado = !roboPausado; atualizarMovimento();
+      }
+    });
+
+    /* ---------- Perfil 1: tela apagada e transcrição ---------- */
+    $$('[data-ferramenta="apagar"]').forEach(function (b) {
+      b.addEventListener("click", function () {
+        var palco = b.closest(".palco");
+        var on = !palco.classList.contains("apagada");
+        palco.classList.toggle("apagada", on);
+        b.setAttribute("aria-pressed", String(on));
+        b.textContent = on ? "Acender a tela" : "Apagar a tela";
+        avisar(on ? "Tela apagada. Embaixo de cada versão está o que o leitor de tela anunciaria." : "Tela acesa.");
+      });
+    });
+    var falandoBotao = null;
+    $$("[data-ouvir]").forEach(function (b) {
+      if (!temVoz) { b.disabled = true; b.textContent = "Voz indisponível neste navegador"; return; }
+      b.addEventListener("click", function () {
+        if (falandoBotao === b) { speechSynthesis.cancel(); b.textContent = "Ouvir esta lista"; falandoBotao = null; return; }
+        if (falandoBotao) falandoBotao.textContent = "Ouvir esta lista";
+        var itens = $$("[data-transcricao] li", b.parentNode).map(function (li) { return li.textContent.replace(/[«»]/g, ""); });
+        falandoBotao = b; b.textContent = "Parar";
+        falar(itens.join(". "), function () { if (falandoBotao === b) { b.textContent = "Ouvir esta lista"; falandoBotao = null; } });
+      });
+    });
+
+    /* ---------- Perfil 2: filtros e zoom ---------- */
+    $$("[data-filtro]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var palco = b.closest(".palco");
+        $(".versoes", palco).style.filter = b.getAttribute("data-filtro") || "";
+        $$("[data-filtro]", palco).forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+      });
+    });
+    $$('[data-ferramenta="zoom"]').forEach(function (b) {
+      b.addEventListener("click", function () {
+        var palco = b.closest(".palco");
+        var on = b.getAttribute("aria-pressed") !== "true";
+        $$(".zoom-alvo", palco).forEach(function (m) { m.classList.toggle("zoom-200", on); });
+        b.setAttribute("aria-pressed", String(on));
+      });
+    });
+
+    /* ---------- Perfil 3: vídeo simulado, som e VLibras ---------- */
+    var somLigado = false;
+    var CUES = [
+      { a: 0, b: 3, t: "Olá! Esta é a Oficina de Robótica." },
+      { a: 3, b: 6, t: "[motor ligando] O robô segue a linha preta." },
+      { a: 6, b: 9, t: "As inscrições vão até 15 de março." },
+      { a: 9, b: 12, t: "Traga um caderno: o kit de peças é nosso." }
+    ];
+    var audioCtx = null;
+    function bip() {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.frequency.value = 660; g.gain.value = 0.15;
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + 0.25);
+      } catch (e) {}
+    }
+    var videoAtivo = null;
+    $$("[data-video]").forEach(function (v) {
+      var botao = $("[data-video-play]", v), tempo = $(".video-tempo", v), robo = $(".robo-v", v);
+      var legenda = $("[data-legenda]", v), indicador = $("[data-som-indicador]", v);
+      var t = 0, timer = null, cueAtual = -1;
+      function parar(reiniciar) {
+        clearInterval(timer); timer = null; botao.textContent = "▶ Reproduzir";
+        if (temVoz) speechSynthesis.cancel();
+        if (indicador) indicador.hidden = true;
+        if (reiniciar) { t = 0; cueAtual = -1; if (legenda) legenda.textContent = ""; desenhar(); }
+        if (videoAtivo === api) videoAtivo = null;
+      }
+      function desenhar() {
+        var x = menosMovimento() ? 0 : Math.min(1, t / 12) * 230;
+        robo.setAttribute("transform", "translate(" + x + " 0)");
+        tempo.textContent = "0:" + String(Math.floor(t)).padStart(2, "0") + " / 0:12";
+      }
+      function passo() {
+        t += 0.25;
+        var i = CUES.findIndex(function (c) { return t >= c.a && t < c.b; });
+        if (i !== cueAtual) {
+          cueAtual = i;
+          if (legenda) legenda.textContent = i > -1 ? CUES[i].t : "";
+          if (somLigado && i > -1) falar(CUES[i].t.replace(/\[[^\]]*\]\s*/g, ""));
+        }
+        desenhar();
+        if (t >= 12) { parar(false); t = 0; cueAtual = -1; botao.textContent = "▶ Ver de novo"; }
+      }
+      var api = { parar: parar };
+      botao.addEventListener("click", function () {
+        if (timer) { parar(false); return; }
+        if (videoAtivo && videoAtivo !== api) videoAtivo.parar(false);
+        videoAtivo = api;
+        botao.textContent = "❚❚ Pausar";
+        if (indicador) indicador.hidden = false;
+        timer = setInterval(passo, 250);
+      });
+      v._api = api;
+    });
+    $$('[data-ferramenta="som"]').forEach(function (b) {
+      b.addEventListener("click", function () {
+        somLigado = !somLigado;
+        b.setAttribute("aria-pressed", String(somLigado));
+        b.textContent = somLigado ? "Desligar o som do exemplo" : "Ligar o som do exemplo";
+        avisar(somLigado ? "Som do exemplo ligado." : "Som do exemplo desligado.");
+      });
+    });
+    function marcarVLibras() {
+      var w = document.getElementById("vlibras-access-wrapper") || document.querySelector("[vw]");
+      if (!w) return false;
+      w.setAttribute("role", "region"); w.setAttribute("aria-label", "Tradução para Libras");
+      return true;
+    }
+    $$('[data-ferramenta="vlibras"]').forEach(function (b) {
+      var estado = $("[data-vlibras-estado]", b.closest(".experimentar"));
+      b.addEventListener("click", function () {
+        if (window.VLibras) { estado.textContent = "O VLibras já está ativo. O botão de Libras fica na lateral direita da página."; return; }
+        if (!navigator.onLine) { estado.textContent = "Sem internet agora. O VLibras precisa de conexão. O resto da página continua funcionando."; return; }
+        b.disabled = true; estado.textContent = "Carregando o VLibras…";
+        var s = document.createElement("script");
+        s.src = "https://vlibras.gov.br/app/vlibras-plugin.js";
+        s.onload = function () {
+          try {
+            new window.VLibras.Widget({ rootPath: "https://vlibras.gov.br/app", avatar: "random", position: "R" });
+            setTimeout(function () { if (!marcarVLibras()) { window.dispatchEvent(new Event("load")); setTimeout(marcarVLibras, 1500); } }, 1200);
+            estado.textContent = "VLibras ativo. O botão de Libras fica na lateral direita da página. Selecione um texto para traduzir.";
+            b.textContent = "VLibras ativo";
+          } catch (e) { estado.textContent = "O VLibras não iniciou neste navegador. O resto da página continua funcionando."; b.disabled = false; }
+        };
+        s.onerror = function () { estado.textContent = "Não foi possível baixar o VLibras (sem conexão ou bloqueado). O resto da página continua funcionando."; b.disabled = false; };
+        document.body.appendChild(s);
+      });
+    });
+
+    /* ---------- Perfil 4: assistente por texto e prancha ---------- */
+    $$('[data-ferramenta="prancha"]').forEach(function (b) {
+      b.addEventListener("click", function () {
+        var palco = b.closest(".palco");
+        var mostrarOk = $('.alternar [data-mostrar="ok"]', palco); if (mostrarOk) mostrarOk.click();
+        var det = $(".versao-ok details", palco); det.open = true;
+        var primeiro = $(".prancha button", det); primeiro.focus();
+        primeiro.scrollIntoView({ block: "center", behavior: menosMovimento() ? "auto" : "smooth" });
+      });
+    });
+    function respostaPara(m) {
+      m = m.toLowerCase();
+      if (/inscre|matr/.test(m)) return "As inscrições vão até 15 de março. Quer que eu mande o formulário por e-mail?";
+      if (/hor/.test(m)) return "As aulas são às terças e quintas, das 14h às 16h.";
+      if (/onde|lugar|fica/.test(m)) return "Sala 101 do prédio da oficina (endereço fictício neste exemplo).";
+      if (/apoio|ajuda|precis/.test(m)) return "Conte que apoio você precisa. A equipe responde por escrito em até 1 dia útil.";
+      if (/^sim/.test(m)) return "Combinado! O formulário vai para o seu e-mail.";
+      if (/^n[aã]o/.test(m)) return "Tudo bem. Posso ajudar com outra coisa?";
+      return "Entendi. Uma pessoa da equipe responde por escrito em breve.";
+    }
+    function chat(msg) {
+      var log = $("[data-chat]");
+      var p1 = document.createElement("p"); p1.className = "eu"; p1.textContent = "Você: " + msg; log.appendChild(p1);
+      setTimeout(function () {
+        var p2 = document.createElement("p"); p2.textContent = "Assistente: " + respostaPara(msg); log.appendChild(p2);
+        log.scrollTop = log.scrollHeight;
+      }, 400);
+      log.scrollTop = log.scrollHeight;
+    }
+    $$("[data-chat-msg]").forEach(function (b) { b.addEventListener("click", function () { chat(b.getAttribute("data-chat-msg")); }); });
+    var faMsg = $("#fa-msg");
+    faMsg.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); if (faMsg.value.trim()) { chat(faMsg.value.trim()); faMsg.value = ""; } } });
+
+    /* ---------- Perfil 5: arrastar, relógio, só teclado, voz ---------- */
+    var arraste = $("[data-arraste]");
+    if (arraste) {
+      var bola = $(".botao-arraste", arraste), valor = $("[data-arraste-valor]");
+      var arrastando = false, TURNOS = ["Manhã", "Tarde", "Noite"];
+      function posicionar(clientX) {
+        var r = arraste.getBoundingClientRect();
+        var x = Math.max(0, Math.min(r.width - 34, clientX - r.left - 17));
+        bola.style.left = (x + 3) + "px";
+        var idx = Math.round(x / (r.width - 34) * 2);
+        valor.textContent = "Turno: " + TURNOS[idx];
+      }
+      arraste.addEventListener("pointerdown", function (e) { arrastando = true; arraste.setPointerCapture(e.pointerId); posicionar(e.clientX); });
+      arraste.addEventListener("pointermove", function (e) { if (arrastando) posicionar(e.clientX); });
+      arraste.addEventListener("pointerup", function () { arrastando = false; });
+    }
+    var relogioPausado = false, relogioSeg = 45, relogioTimer = null;
+    var relogioEl = $("[data-relogio]");
+    function resetarMotoraComum() {
+      var m = $('[data-mini-motora="comum"]');
+      $("#mo-c-regras").checked = false;
+      if (bola) bola.style.left = "3px";
+      if (valor) valor.textContent = "Turno: nenhum";
+      $("[data-motora-retorno]", m).textContent = "Tempo esgotado. Os dados foram apagados.";
+    }
+    function tique() {
+      if (relogioPausado || perfilAtual !== "motora") return;
+      relogioSeg -= 1;
+      if (relogioSeg <= 0) { resetarMotoraComum(); relogioSeg = 45; }
+      relogioEl.textContent = relogioSeg;
+    }
+    $$('[data-ferramenta="relogio"]').forEach(function (b) {
+      b.addEventListener("click", function () {
+        relogioPausado = !relogioPausado;
+        b.setAttribute("aria-pressed", String(relogioPausado));
+        b.textContent = relogioPausado ? "Retomar o relógio do exemplo" : "Pausar o relógio do exemplo";
+      });
+    });
+    $$('[data-ferramenta="teclado"]').forEach(function (b) {
+      var palco = b.closest(".palco"), versoes = $(".versoes", palco);
+      ["pointerdown", "mousedown", "click", "touchstart"].forEach(function (tipo) {
+        versoes.addEventListener(tipo, function (e) {
+          if (b.getAttribute("aria-pressed") !== "true") return;
+          if (tipo === "click" && e.detail === 0) return;
+          e.preventDefault(); e.stopPropagation();
+        }, { capture: true, passive: false });
+      });
+      b.addEventListener("click", function () {
+        var on = b.getAttribute("aria-pressed") !== "true";
+        b.setAttribute("aria-pressed", String(on));
+        versoes.style.cursor = on ? "not-allowed" : "";
+        avisar(on ? "Mouse e toque desligados no palco. Use o teclado." : "Mouse e toque ligados de novo.");
+        if (on) { var primeiro = $(".versao-comum input, .versao-comum button, .versao-comum a", versoes); if (primeiro) primeiro.focus(); }
+      });
+    });
+    function nomeAcessivel(el) {
+      var n = el.getAttribute("aria-label");
+      if (n) return n.trim();
+      if (el.labels && el.labels.length) return el.labels[0].textContent.trim();
+      if (el.tagName === "INPUT" && el.closest("label")) return el.closest("label").textContent.trim();
+      return el.textContent.replace(/\s+/g, " ").trim();
+    }
+    function textoVisivel(el) {
+      if (el.tagName === "INPUT" && el.closest("label")) return el.closest("label").textContent.trim();
+      if (el.labels && el.labels.length) return el.labels[0].textContent.trim();
+      return el.textContent.replace(/\s+/g, " ").replace(/^\d+\s*/, "").trim();
+    }
+    function executarVoz(cmd) {
+      var m = cmd.trim().match(/^(?:clique|clicar|clica|toque|tocar|toca|pressione|aperte|marque|marcar|escolha|escolher)\s+(?:em\s+|no\s+|na\s+)?(.+)$/i);
+      ["comum", "ok"].forEach(function (lado) {
+        var saida = $('[data-voz-saida="' + lado + '"]');
+        var rot = "Comando de voz: ";
+        if (!m) { saida.textContent = rot + "comando não reconhecido. Comece com «clique», por exemplo «clique Enviar»."; return; }
+        var alvo = m[1].toLowerCase().replace(/[.!?]+$/, "").trim();
+        var mini = $('[data-mini-motora="' + lado + '"]');
+        var controles = $$("button, a[href], input, select, [role='button']", mini);
+        var achado = controles.filter(function (el) { return nomeAcessivel(el).toLowerCase().indexOf(alvo) > -1; })[0];
+        if (achado) {
+          if (achado.type === "radio" || achado.type === "checkbox") { achado.click(); }
+          else achado.click();
+          achado.focus();
+          saida.textContent = rot + "acionou «" + nomeAcessivel(achado) + "».";
+          return;
+        }
+        var falso = $$("[data-acao], .fechar-mini, .falso-botao, [data-arraste]", mini).filter(function (el) { return textoVisivel(el).toLowerCase().indexOf(alvo) > -1; })[0];
+        if (falso && falso.getAttribute("aria-label")) {
+          saida.textContent = rot + "nada aconteceu. O texto na tela é «" + textoVisivel(falso) + "», mas o nome no código é «" + falso.getAttribute("aria-label") + "», e o elemento nem é um botão.";
+        } else if (falso) {
+          saida.textContent = rot + "nada aconteceu. «" + textoVisivel(falso) + "» aparece na tela, mas não é um controle.";
+        } else {
+          saida.textContent = rot + "nenhum controle com o nome «" + m[1] + "».";
+        }
+      });
+    }
+    var vozForm = $("[data-voz-form]");
+    vozForm.addEventListener("submit", function (e) { e.preventDefault(); executarVoz($("#voz-comando").value); });
+    var Reconhecer = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var btnMic = $('[data-ferramenta="microfone"]');
+    if (Reconhecer) {
+      btnMic.hidden = false;
+      btnMic.addEventListener("click", function () {
+        var r = new Reconhecer(); r.lang = "pt-BR"; r.interimResults = false; r.maxAlternatives = 1;
+        btnMic.disabled = true; btnMic.textContent = "Ouvindo…";
+        r.onresult = function (ev) { var t = ev.results[0][0].transcript; $("#voz-comando").value = t; executarVoz(t); };
+        r.onerror = function (ev) { avisar("O reconhecimento de voz falhou: " + ev.error + ". Escreva o comando."); };
+        r.onend = function () { btnMic.disabled = false; btnMic.textContent = "Falar o comando"; };
+        try { r.start(); } catch (err) { r.onend(); }
+      });
+    }
+
+    /* ---------- Perfil 6: carrossel e embaralhar ---------- */
+    var AVISOS = ["kits novos chegaram para a turma de terça.", "a sala muda para o segundo andar em abril.", "a feira de robótica é no dia 20 de junho."];
+    var carrosselPausado = false, carrosselI = 0, carrosselT = null, okI = 0;
+    var slideComum = $('[data-carrossel="auto"] [data-slide]'), slideOk = $('[data-carrossel="manual"] [data-slide]');
+    function textoSlide(i, comTotal) { return "Aviso " + (i + 1) + (comTotal ? " de 3" : "") + ": " + AVISOS[i]; }
+    $$("[data-carrossel-passo]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        okI = (okI + Number(b.getAttribute("data-carrossel-passo")) + 3) % 3;
+        slideOk.textContent = textoSlide(okI, true); slideOk.removeAttribute("data-original");
+      });
+    });
+    function atualizarCarrossel() {
+      clearInterval(carrosselT); carrosselT = null;
+      var est = $("[data-carrossel-estado]");
+      var rodar = perfilAtual === "cognicao" && !carrosselPausado && !menosMovimento();
+      if (rodar) carrosselT = setInterval(function () {
+        carrosselI = (carrosselI + 1) % 3; slideComum.textContent = textoSlide(carrosselI, false); slideComum.removeAttribute("data-original");
+      }, 3000);
+      est.textContent = menosMovimento() ? "Você pediu menos movimento, então o carrossel do exemplo está parado." :
+        (carrosselPausado ? "O carrossel do exemplo está parado." : "O carrossel do exemplo troca sozinho a cada 3 segundos.");
+    }
+    $$('[data-ferramenta="carrossel"]').forEach(function (b) {
+      b.addEventListener("click", function () {
+        carrosselPausado = !carrosselPausado;
+        b.setAttribute("aria-pressed", String(carrosselPausado));
+        b.textContent = carrosselPausado ? "Voltar a girar o carrossel do exemplo" : "Parar o carrossel do exemplo";
+        atualizarCarrossel();
+      });
+    });
+    var embaralhando = false, embT = null;
+    function embaralharPalavra(w) {
+      if (w.length < 4) return w;
+      var a = w.split(""), i = 1 + Math.floor(Math.random() * (a.length - 2)), j = 1 + Math.floor(Math.random() * (a.length - 2));
+      var x = a[i]; a[i] = a[j]; a[j] = x; return a.join("");
+    }
+    function rodadaEmbaralhar() {
+      $$("#cognicao [data-embaralhar]").forEach(function (el) {
+        var nos = Array.prototype.filter.call(el.childNodes, function (n) { return n.nodeType === 3; });
+        nos.forEach(function (n) {
+          if (n._orig == null) n._orig = n.nodeValue;
+          n.nodeValue = n._orig.replace(/[A-Za-zÀ-ÿ]+/g, embaralharPalavra);
+        });
+      });
+    }
+    function restaurarTexto() {
+      $$("#cognicao [data-embaralhar]").forEach(function (el) {
+        Array.prototype.forEach.call(el.childNodes, function (n) { if (n.nodeType === 3 && n._orig != null) { n.nodeValue = n._orig; n._orig = null; } });
+      });
+    }
+    $$('[data-ferramenta="embaralhar"]').forEach(function (b) {
+      b.addEventListener("click", function () {
+        embaralhando = !embaralhando;
+        b.setAttribute("aria-pressed", String(embaralhando));
+        clearInterval(embT);
+        if (embaralhando) { rodadaEmbaralhar(); if (!menosMovimento()) embT = setInterval(rodadaEmbaralhar, 900); }
+        else restaurarTexto();
+      });
+    });
+
+    /* ---------- Perfil 7: movimento ---------- */
+    var roboPausado = false;
+    function atualizarMovimento() {
+      var robo = $(".robo-anda"), bot = $('[data-acao="pausar-robo"]');
+      if (robo) {
+        var parado = roboPausado || menosMovimento();
+        robo.classList.toggle("pausado", parado);
+        bot.textContent = roboPausado ? "Retomar animação" : "Pausar animação";
+        bot.setAttribute("aria-pressed", String(roboPausado));
+        bot.disabled = menosMovimento();
+      }
+      var est = $("[data-movimento-estado]");
+      if (est) est.textContent = sistemaMenosMovimento ? "Seu sistema pede menos movimento. A animação da versão correta está parada." :
+        (html.getAttribute("data-movimento") === "reduzido" ? "Você ligou «Reduzir movimento» nas preferências. A animação da versão correta está parada." :
+        "Seu sistema não pede menos movimento. A animação da versão correta roda devagar e tem botão de pausa.");
+      if (typeof atualizarCarrossel === "function" && slideComum) atualizarCarrossel();
+    }
+
+    function ajustarRolagem() {
+      if (!perfilAtual) return;
+      var perfil = document.getElementById(perfilAtual), exp = $(".experimentar", perfil);
+      var alt = exp && getComputedStyle(exp).position === "sticky" ? exp.offsetHeight + 12 : 0;
+      perfil.style.scrollPaddingTop = alt + "px"; $(".palco", perfil).style.scrollPaddingTop = alt + "px";
+      document.documentElement.style.scrollPaddingTop = alt + "px";
+    }
+    window.addEventListener("resize", ajustarRolagem);
+    $$(".exp-mais").forEach(function (d) { d.addEventListener("toggle", function () { setTimeout(ajustarRolagem, 0); }); });
+    /* ---------- Ciclo: o que roda depende do perfil visível ---------- */
+    function ciclo() {
+      setTimeout(ajustarRolagem, 0);
+      clearInterval(relogioTimer); relogioTimer = null;
+      if (perfilAtual === "motora") relogioTimer = setInterval(tique, 1000);
+      $$("[data-video]").forEach(function (v) { if (perfilAtual !== "audicao" && v._api) v._api.parar(false); });
+      if (perfilAtual !== "visao" && falandoBotao) { speechSynthesis.cancel(); falandoBotao.textContent = "Ouvir esta lista"; falandoBotao = null; }
+      atualizarCarrossel();
+    }
+
+    /* ---------- Avaliação: desafio ---------- */
+    var desafio = $("#desafio");
+    desafio.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var acertos = 0;
+      $$("li", desafio).forEach(function (li) {
+        var marcado = $("input", li).checked, deve = li.getAttribute("data-certo") === "sim";
+        var ok = marcado === deve; if (ok) acertos++;
+        var r = $(".retorno", li);
+        if (!r) { r = document.createElement("p"); r.className = "retorno"; li.appendChild(r); }
+        r.className = "retorno " + (ok ? "certo" : "errado");
+        r.textContent = (ok ? "✓ Certo. " : "✕ Reveja. ") + li.getAttribute("data-explica");
+      });
+      $("#desafio-resultado").textContent = "Você classificou " + acertos + " de 10 frases corretamente." + (acertos === 10 ? " Desafio completo." : " Leia as explicações e tente de novo.");
+    });
+    desafio.addEventListener("reset", function () {
+      $$(".retorno", desafio).forEach(function (r) { r.remove(); });
+      $("#desafio-resultado").textContent = "";
+    });
+
+    /* ---------- Avaliação: quiz ---------- */
+    var perguntas = $$("#quiz .pergunta"), qi = 0, resp = perguntas.map(function () { return null; });
+    var NOMES = { visao: "Cegueira", "baixa-visao": "Baixa visão e cores", audicao: "Surdez e audição", fala: "Fala", motora: "Motora e voz", cognicao: "Cognição e leitura", sobre: "Comece aqui (barras e overlays)" };
+    $("#quiz-controles").hidden = false;
+    function mostrarQ() {
+      perguntas.forEach(function (p, i) { p.classList.toggle("atual", i === qi); });
+      $("#quiz-posicao").textContent = "Questão " + (qi + 1) + " de " + perguntas.length + ".";
+      $("#quiz-anterior").disabled = qi === 0;
+      $("#quiz-proxima").textContent = qi === perguntas.length - 1 ? "Ver resultado" : "Próxima questão";
+      $("#quiz-proxima").disabled = resp[qi] === null;
+    }
+    perguntas.forEach(function (p, i) {
+      $$("[data-opcao]", p).forEach(function (b) {
+        b.addEventListener("click", function () {
+          if (resp[i] !== null) return;
+          var certa = p.getAttribute("data-correta"), escolha = b.getAttribute("data-opcao");
+          resp[i] = escolha === certa;
+          $$("[data-opcao]", p).forEach(function (o) {
+            o.setAttribute("aria-disabled", "true");
+            if (o.getAttribute("data-opcao") === certa) o.classList.add("correta");
+            else if (o === b) o.classList.add("incorreta");
+          });
+          var d = $(".devolutiva", p);
+          var porque = $(".resposta-aberta p", p).textContent;
+          var rev = p.getAttribute("data-rever");
+          d.hidden = false;
+          d.innerHTML = "";
+          d.appendChild(document.createTextNode((resp[i] ? "Certo. " : "Ainda não. A resposta é a letra ") + (resp[i] ? "" : porque.charAt(0) + ". ") + porque.slice(resp[i] ? 0 : 3) + " "));
+          var a = document.createElement("a"); a.href = "#" + rev; a.textContent = "Rever: " + NOMES[rev]; d.appendChild(a);
+          avisar(resp[i] ? "Resposta certa." : "Resposta diferente da referência.");
+          mostrarQ();
+        });
+      });
+    });
+    $("#quiz-anterior").addEventListener("click", function () { if (qi > 0) { qi--; mostrarQ(); $("h4", perguntas[qi]).setAttribute("tabindex", "-1"); $("h4", perguntas[qi]).focus(); } });
+    $("#quiz-proxima").addEventListener("click", function () {
+      if (qi < perguntas.length - 1) { qi++; mostrarQ(); var h = $("h4", perguntas[qi]); h.setAttribute("tabindex", "-1"); h.focus(); return; }
+      var total = resp.filter(Boolean).length;
+      var box = $("#quiz-resultado"); box.hidden = false;
+      $("#quiz-pontos").textContent = "Você acertou " + total + " de 8." + (total >= 6 ? " Atingiu a referência." : " A referência é 6 de 8.");
+      var ul = $("#quiz-rever"); ul.innerHTML = "";
+      var rever = [];
+      perguntas.forEach(function (p, i) { if (!resp[i] && rever.indexOf(p.getAttribute("data-rever")) < 0) rever.push(p.getAttribute("data-rever")); });
+      if (!rever.length) { var li0 = document.createElement("li"); li0.textContent = "Nada para rever. Passe a checklist num site real."; ul.appendChild(li0); }
+      rever.forEach(function (r) { var li = document.createElement("li"), a = document.createElement("a"); a.href = "#" + r; a.textContent = "Rever: " + NOMES[r]; li.appendChild(a); ul.appendChild(li); });
+      box.focus();
+    });
+    $("#quiz-refazer").addEventListener("click", function () {
+      resp = perguntas.map(function () { return null; }); qi = 0;
+      perguntas.forEach(function (p) {
+        $$("[data-opcao]", p).forEach(function (o) { o.removeAttribute("aria-disabled"); o.classList.remove("correta", "incorreta"); });
+        var d = $(".devolutiva", p); d.hidden = true; d.textContent = "";
+      });
+      $("#quiz-resultado").hidden = true; mostrarQ();
+      var h = $("h4", perguntas[0]); h.setAttribute("tabindex", "-1"); h.focus();
+    });
+    mostrarQ();
+
+    /* ---------- Avaliação: checklist ---------- */
+    var marcas = ler("oda-checklist", {});
+    var caixas = $$("#checklist input[type=checkbox]");
+    function progressoCheck() { $("#check-progresso").textContent = caixas.filter(function (c) { return c.checked; }).length + " de 12 itens marcados."; }
+    caixas.forEach(function (c) {
+      c.checked = !!marcas[c.id];
+      c.addEventListener("change", function () { marcas[c.id] = c.checked; guardar("oda-checklist", marcas); progressoCheck(); });
+    });
+    $("#check-limpar").addEventListener("click", function () { marcas = {}; caixas.forEach(function (c) { c.checked = false; }); guardar("oda-checklist", marcas); progressoCheck(); avisar("Marcações limpas."); });
+    progressoCheck();
+
+    /* ---------- Navegação entre perfis ---------- */
+    PERFIS.forEach(function (p, i) {
+      var nav = document.createElement("nav");
+      nav.className = "ferramentas"; nav.setAttribute("aria-label", "Outros perfis");
+      nav.style.marginTop = "1rem";
+      function link(alvo, texto) { var a = document.createElement("a"); a.className = "bt"; a.href = "#" + alvo; a.textContent = texto; nav.appendChild(a); }
+      if (i > 0) link(PERFIS[i - 1], "← Perfil anterior: " + $("#" + PERFIS[i - 1] + " h2").textContent);
+      if (i < PERFIS.length - 1) link(PERFIS[i + 1], "Próximo perfil: " + $("#" + PERFIS[i + 1] + " h2").textContent + " →");
+      else link("avaliacao", "Ir para a avaliação →");
+      $("#" + p + " .palco").appendChild(nav);
+    });
+
+    /* ---------- Recolher e expandir ---------- */
+    var layout = ler("oda-layout", {});
+    var palcoLayout = $(".palco-layout"), perfisBox = $(".perfis");
+    $$(".lista-perfis a").forEach(function (a) { a.title = a.textContent.replace(/[✓,]|visto/g, "").trim(); });
+    $$(".experimentar").forEach(function (exp, i) {
+      var h = $("h3", exp);
+      var corpo = document.createElement("div"); corpo.className = "experimentar-corpo"; corpo.id = "exp-corpo-" + i;
+      while (h.nextSibling) corpo.appendChild(h.nextSibling);
+      exp.appendChild(corpo);
+      var b = document.createElement("button"); b.type = "button"; b.textContent = h.textContent;
+      b.setAttribute("aria-controls", corpo.id);
+      h.textContent = ""; h.className = "exp-titulo"; h.appendChild(b);
+      b.addEventListener("click", function () { layout.experimentar = b.getAttribute("aria-expanded") === "true"; aplicarLayout(); });
+    });
+    $$(".notas").forEach(function (aside) {
+      var acoes = document.createElement("div"); acoes.className = "notas-acoes";
+      var abrir = document.createElement("button"); abrir.type = "button"; abrir.className = "bt"; abrir.textContent = "Expandir todas";
+      var fechar = document.createElement("button"); fechar.type = "button"; fechar.className = "bt"; fechar.textContent = "Recolher todas";
+      acoes.appendChild(abrir); acoes.appendChild(fechar);
+      $("ol", aside).before(acoes);
+      var palco = $(".palco", aside.closest(".perfil"));
+      function todas(on) {
+        $$(".nota-botao", aside).forEach(function (b) { b.setAttribute("aria-expanded", String(on)); b.nextElementSibling.hidden = !on; });
+        palco.removeAttribute("data-nota");
+        avisar(on ? "Todas as anotações abertas." : "Todas as anotações recolhidas.");
+      }
+      abrir.addEventListener("click", function () { todas(true); });
+      fechar.addEventListener("click", function () { todas(false); });
+    });
+    function aplicarLayout() {
+      var tr = !!layout.trilho, no = !!layout.notas, ex = !!layout.experimentar;
+      palcoLayout.classList.toggle("trilho-recolhido", tr);
+      $("#vis-trilho").setAttribute("aria-pressed", String(tr));
+      perfisBox.classList.toggle("notas-ocultas", no);
+      $("#vis-notas").setAttribute("aria-pressed", String(no));
+      $("#vis-experimentar").setAttribute("aria-pressed", String(ex));
+      $$(".exp-titulo button").forEach(function (b) { b.setAttribute("aria-expanded", String(!ex)); });
+      $$(".experimentar-corpo").forEach(function (c) { c.hidden = ex; });
+      guardar("oda-layout", layout);
+      if (typeof ajustarRolagem === "function") setTimeout(ajustarRolagem, 0);
+    }
+    $("#vis-trilho").addEventListener("click", function () { layout.trilho = !layout.trilho; aplicarLayout(); avisar(layout.trilho ? "Lista de perfis recolhida." : "Lista de perfis expandida."); });
+    $("#vis-notas").addEventListener("click", function () { layout.notas = !layout.notas; aplicarLayout(); avisar(layout.notas ? "Anotações ocultas. O palco ocupa a largura toda." : "Anotações visíveis."); });
+    $("#vis-experimentar").addEventListener("click", function () { layout.experimentar = !layout.experimentar; aplicarLayout(); });
+    aplicarLayout();
+
+    /* ---------- Início ---------- */
+    aplicarPref();
+    marcarVistos();
+    rota();
+  })();
+  </script>
+</body>
+</html>
