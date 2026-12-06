@@ -1,7 +1,10 @@
 # Objeto Digital de Aprendizagem — Acessibilidade desde o início
 
-Licenciatura em Computação e Robótica — UFRGS\
-Orientação: Profa. Dra. Marcia Kniphoff da Cruz
+Carina Silva da Rosa Dewes e Luciano Orcy Sauer\
+Licenciatura em Computação e Robótica Educativa — Instituto de Informática — UFRGS\
+Disciplina: CREAD0023 – Acessibilidade e Inclusão\
+Professora: Profa. Dra. Marcia Kniphoff da Cruz\
+Porto Alegre, 2026
 
 **Link do ODA:** https://lucsauer.github.io/oda/
 
@@ -86,8 +89,6 @@ O ODA é o próprio conteúdo, disponível para estudo autônomo, em três área
   - carrossel automático com controle;
 - navegação livre, com endereço próprio para cada perfil, botões de perfil anterior e próximo e indicação de quantos perfis já foram vistos.
 
-Referências: WCAG 2.2 (W3C), eMAG 3.1, Lei Brasileira de Inclusão (Lei nº 13.146/2015), Lei da Libras (Lei nº 10.436/2002) e VLibras.
-
 ## 7. Avaliação
 
 A avaliação está descrita no próprio ODA, para quem estuda, e pode ser refeita:
@@ -97,3 +98,15 @@ A avaliação está descrita no próprio ODA, para quem estuda, e pode ser refei
 3. **Checklist:** doze itens (ver, ouvir, operar, falar e entender) para aplicar num site real, como os indicados na disciplina.
 
 Referência sugerida para quem estuda: classificar corretamente as dez frases do desafio e acertar pelo menos seis das oito questões do quiz.
+
+## Referências
+
+BRASIL. Lei nº 10.436, de 24 de abril de 2002. Dispõe sobre a Língua Brasileira de Sinais – Libras e dá outras providências. **Diário Oficial da União**: seção 1, Brasília, DF, 25 abr. 2002.
+
+BRASIL. Lei nº 13.146, de 6 de julho de 2015. Institui a Lei Brasileira de Inclusão da Pessoa com Deficiência (Estatuto da Pessoa com Deficiência). **Diário Oficial da União**: seção 1, Brasília, DF, 7 jul. 2015. Disponível em: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13146.htm. Acesso em: 6 dez. 2026.
+
+BRASIL. Ministério do Planejamento, Orçamento e Gestão. **eMAG**: Modelo de Acessibilidade em Governo Eletrônico. Versão 3.1. Brasília: MP, 2014. Disponível em: https://emag.governoeletronico.gov.br/. Acesso em: 6 dez. 2026.
+
+BRASIL. **VLibras**. Brasília: Governo Federal, [20--]. Disponível em: https://www.vlibras.gov.br/. Acesso em: 6 dez. 2026.
+
+W3C. **Web Content Accessibility Guidelines (WCAG) 2.2**. [S. l.]: World Wide Web Consortium, 5 out. 2023. Disponível em: https://www.w3.org/TR/WCAG22/. Acesso em: 6 dez. 2026.
